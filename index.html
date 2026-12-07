@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🎄 Amigo Secreto da Família</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0b1838; --night2:#13265a; --red:#e23b3b; --red-d:#a91f2a; --green:#1f9d55; --green-d:#136b3a;
+  --gold:#ffc83d; --gold-d:#d99a00; --snow:#f7fbff; --ink:#1d2340; --muted:#6b7394; --card:#fffdf7;
+  --radius:22px; --shadow:0 10px 0 rgba(0,0,0,.18), 0 18px 40px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+html{background:var(--night)}
+body{
+  font-family:'Nunito',system-ui,sans-serif; color:var(--ink);
+  background:radial-gradient(1200px 600px at 50% -10%, #2c4a9a 0%, var(--night2) 35%, var(--night) 75%) fixed;
+  overflow-x:hidden;
+}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+.hills{position:fixed;left:0;right:0;bottom:0;height:120px;z-index:0;pointer-events:none;
+  background:
+   radial-gradient(60% 120px at 20% 120%, #e9f1ff 60%, transparent 61%),
+   radial-gradient(55% 110px at 80% 125%, #dfe9fb 60%, transparent 61%);
+  opacity:.9}
+.app{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:18px 16px 120px}
+h1,h2,h3,.display{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;letter-spacing:.5px}
+
+/* ---------- topo ---------- */
+.top{display:flex;align-items:center;gap:12px;color:#fff;margin-bottom:16px}
+.top .logo{font-size:34px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+.top h1{font-size:clamp(20px,5vw,28px);line-height:1.05;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.top small{display:block;font-family:'Nunito';font-weight:800;opacity:.8;font-size:13px;letter-spacing:0}
+.top .me{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);
+  border:2px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 6px 4px 4px}
+.top .me .av{width:36px;height:36px;font-size:22px}
+.top .me button{background:none;border:0;color:#fff;font:800 13px Nunito;cursor:pointer;padding:6px 8px;border-radius:999px}
+.top .me button:hover{background:rgba(255,255,255,.15)}
+
+/* ---------- cartões ---------- */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:18px;position:relative;
+  border:3px solid #fff}
+.card.ribbon::before{content:"";position:absolute;inset:-3px;border-radius:var(--radius);pointer-events:none;
+  background:linear-gradient(90deg,transparent calc(50% - 9px),var(--red) calc(50% - 9px),var(--red) calc(50% + 9px),transparent calc(50% + 9px));
+  opacity:.08}
+.card h2{font-size:24px;margin-bottom:6px;color:var(--red-d)}
+.card p.lead{color:var(--muted);font-weight:700;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff3d1;color:#8a5a00;font-weight:900;font-size:13px;
+  padding:6px 12px;border-radius:999px;border:2px solid #ffe08a}
+.pill.green{background:#ddf6e6;color:var(--green-d);border-color:#a9e6c0}
+.pill.red{background:#ffe1e1;color:var(--red-d);border-color:#ffb9b9}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* ---------- botões estilo jogo ---------- */
+.btn{--c:var(--red);--d:var(--red-d);appearance:none;border:0;cursor:pointer;font:400 18px 'Lilita One',sans-serif;letter-spacing:.6px;
+  color:#fff;background:var(--c);padding:14px 22px;border-radius:16px;box-shadow:0 6px 0 var(--d), 0 10px 18px rgba(0,0,0,.2);
+  transition:transform .08s, box-shadow .08s, filter .15s;text-shadow:0 2px 0 rgba(0,0,0,.2);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--d), 0 4px 8px rgba(0,0,0,.2)}
+.btn[disabled]{filter:grayscale(.8) brightness(.95);cursor:not-allowed;transform:none}
+.btn.green{--c:var(--green);--d:var(--green-d)}
+.btn.gold{--c:var(--gold);--d:var(--gold-d);color:#5a3a00;text-shadow:none}
+.btn.ghost{--c:#eef1fb;--d:#c9d0ea;color:var(--ink);text-shadow:none}
+.btn.small{font-size:15px;padding:9px 14px;border-radius:12px;box-shadow:0 4px 0 var(--d)}
+.btn.small:active{transform:translateY(3px);box-shadow:0 1px 0 var(--d)}
+.btn.block{width:100%}
+
+/* ---------- formulários ---------- */
+label{display:block;font-weight:900;font-size:14px;margin:12px 0 6px;color:var(--ink)}
+input,textarea,select{width:100%;font:700 16px Nunito;padding:13px 14px;border-radius:14px;border:3px solid #e3e7f5;background:#fff;color:var(--ink);outline:none;transition:border-color .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+.hint{font-size:13px;color:var(--muted);font-weight:700;margin-top:6px}
+.tabs-auth{display:flex;background:#eef1fb;border-radius:16px;padding:5px;margin-bottom:6px}
+.tabs-auth button{flex:1;border:0;background:none;font:400 18px 'Lilita One';padding:10px;border-radius:12px;cursor:pointer;color:var(--muted)}
+.tabs-auth button.on{background:#fff;color:var(--red);box-shadow:0 3px 0 #d7dcef}
+.avatars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.avatars button{font-size:26px;aspect-ratio:1;border-radius:14px;border:3px solid #e3e7f5;background:#fff;cursor:pointer;transition:transform .1s}
+.avatars button.on{border-color:var(--gold);background:#fff6d8;transform:scale(1.08)}
+.msg{margin-top:12px;padding:12px 14px;border-radius:14px;font-weight:800;font-size:14px;display:none}
+.msg.show{display:block}
+.msg.err{background:#ffe1e1;color:var(--red-d)}
+.msg.ok{background:#ddf6e6;color:var(--green-d)}
+
+/* ---------- avatar ---------- */
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:#fff;border:3px solid #ffe08a;flex:none}
+
+/* ---------- presente / sorteio ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0}
+.gift{position:relative;width:180px;height:170px;margin:20px auto 10px;cursor:pointer;border:0;background:none}
+.gift .box{position:absolute;left:15px;right:15px;bottom:0;height:115px;background:var(--red);border-radius:12px;
+  box-shadow:inset 0 -12px 0 rgba(0,0,0,.15), 0 12px 0 rgba(0,0,0,.18)}
+.gift .box::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:30px;transform:translateX(-50%);background:var(--gold)}
+.gift .lid{position:absolute;left:0;right:0;top:28px;height:42px;background:#f04848;border-radius:12px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.15);
+  transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.gift .lid::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:30px;transform:translateX(-50%);background:#ffd45e}
+.gift .bow{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-size:46px;line-height:1}
+.gift:hover .box,.gift:hover .lid{filter:brightness(1.06)}
+.gift.idle{animation:bob 2.2s ease-in-out infinite}
+.gift.shake{animation:shake .12s linear infinite}
+.gift.open .lid{transform:translateY(-90px) rotate(-18deg)}
+.gift[disabled]{cursor:not-allowed;filter:grayscale(.7);animation:none}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes shake{0%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}100%{transform:rotate(-4deg)}}
+.slot{font-family:'Lilita One';font-size:30px;color:var(--red-d);min-height:44px;margin-top:6px}
+.reveal{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.friend{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0 6px}
+.friend .av{width:96px;height:96px;font-size:56px;border-width:5px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.friend .name{font-family:'Lilita One';font-size:36px;color:var(--green-d);line-height:1.1}
+.secret{filter:blur(14px);user-select:none;transition:filter .3s}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:4px}
+.info{background:#f4f6ff;border-radius:16px;padding:12px;text-align:center;border:2px solid #e5e9fa}
+.info b{display:block;font-family:'Lilita One';font-weight:400;font-size:20px;color:var(--ink)}
+.info span{font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+
+/* ---------- desejos ---------- */
+.slots{display:grid;gap:12px}
+.wish{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid #e3e7f5;border-radius:18px;padding:12px 14px}
+.wish .ico{font-size:28px}
+.wish .t{flex:1;min-width:0;font-weight:900;word-wrap:break-word}
+.wish .t a{display:block;font-weight:800;font-size:13px;color:#2a6ad8;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wish.empty{border-style:dashed;color:#a3abc8;justify-content:center;font-weight:900}
+.wish button.x{border:0;background:#ffe1e1;color:var(--red-d);font-size:16px;width:36px;height:36px;border-radius:12px;cursor:pointer;flex:none}
+.meter{display:flex;gap:6px;margin:4px 0 14px}
+.meter i{width:34px;height:12px;border-radius:999px;background:#e3e7f5}
+.meter i.on{background:var(--gold)}
+
+/* ---------- família ---------- */
+.progress{height:18px;background:#e9ecf8;border-radius:999px;overflow:hidden;border:3px solid #fff;box-shadow:inset 0 2px 0 rgba(0,0,0,.06);margin:6px 0 4px}
+.progress > div{height:100%;background:repeating-linear-gradient(45deg,var(--green) 0 14px,#27b765 14px 28px);transition:width .6s}
+.people{display:grid;gap:10px}
+.person{background:#fff;border:3px solid #e3e7f5;border-radius:18px;overflow:hidden}
+.person.target{border-color:var(--gold);box-shadow:0 0 0 4px #fff3d1}
+.person summary{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}
+.person summary::-webkit-details-marker{display:none}
+.person .nm{flex:1;font-weight:900;font-size:17px}
+.person .nm small{display:block;font-weight:800;color:var(--muted);font-size:12px}
+.person .chev{transition:transform .2s;color:var(--muted);font-weight:900}
+.person[open] .chev{transform:rotate(90deg)}
+.person .body{padding:0 14px 14px;display:grid;gap:8px}
+.person .body .wish{border-width:2px;padding:10px 12px}
+
+/* ---------- admin ---------- */
+.pair{display:grid;grid-template-columns:1fr auto 1.2fr;gap:8px;align-items:center;background:#fff;border:3px solid #e3e7f5;border-radius:16px;padding:10px 12px}
+.pair .g{font-weight:900;display:flex;align-items:center;gap:8px;min-width:0}
+.pair .g span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pair .g .av{width:34px;height:34px;font-size:18px;border-width:2px}
+.pair select{padding:9px 10px;font-size:15px}
+.switch{display:flex;align-items:center;gap:14px;background:#f4f6ff;border:2px solid #e5e9fa;border-radius:18px;padding:14px}
+.switch .tg{width:64px;height:36px;border-radius:999px;background:#c9d0ea;position:relative;border:0;cursor:pointer;flex:none;transition:background .2s}
+.switch .tg::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.2);transition:left .2s}
+.switch .tg.on{background:var(--green)}
+.switch .tg.on::after{left:32px}
+.danger{border-top:3px dashed #ffd0d0;margin-top:18px;padding-top:14px}
+
+/* ---------- navegação inferior ---------- */
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px, env(safe-area-inset-bottom));z-index:20;display:flex;gap:6px;
+  background:rgba(255,255,255,.96);padding:7px;border-radius:24px;box-shadow:0 8px 0 rgba(0,0,0,.18),0 18px 40px rgba(0,0,0,.35);width:min(560px,calc(100% - 20px))}
+.nav button{flex:1;border:0;background:none;cursor:pointer;border-radius:18px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  font:900 12px Nunito;color:var(--muted);transition:background .15s, transform .1s}
+.nav button .e{font-size:24px;line-height:1}
+.nav button.on{background:linear-gradient(#fff2c7,#ffe08a);color:#6b4500;transform:translateY(-3px);box-shadow:0 4px 0 var(--gold-d)}
+
+.demo{background:var(--gold);color:#5a3a00;font-weight:900;font-size:13px;text-align:center;padding:8px 12px;border-radius:14px;margin-bottom:14px;box-shadow:0 4px 0 var(--gold-d)}
+.center{text-align:center}
+.mt{margin-top:14px}
+.loading{color:#fff;text-align:center;font-family:'Lilita One';font-size:22px;padding:80px 0}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-140%);z-index:70;background:var(--ink);color:#fff;font-weight:900;
+  padding:12px 18px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.3,1.4,.5,1);max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.toast.err{background:var(--red-d)}
+@media (max-width:480px){
+  .card{padding:16px}
+  .avatars{grid-template-columns:repeat(6,1fr);gap:6px}
+  .pair{grid-template-columns:1fr;gap:6px}
+  .pair .arrow{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="confetti"></canvas>
+<div class="hills"></div>
+<div class="toast" id="toast"></div>
+<div class="app" id="app"><div class="loading">🎄 Carregando a magia do Natal...</div></div>
+
+<script src="config.js"></script>
+<script>
+/* =====================================================================
+   🎄 Amigo Secreto da Família
+   ===================================================================== */
+const CFG = window.AMIGO_SECRETO_CONFIG || {};
+const DEMO = !(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+const AVATARS = ['🎅','🤶','🧝','⛄','🦌','🐧','🎄','🍪','🧦','🔔','⭐','🎁','🐻‍❄️','🦊','🐱','🐶','🦄','👼'];
+
+/* ---------- utilidades ---------- */
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } };
+function toast(text, err=false){
+  const t = $('#toast'); t.textContent = text; t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.className = 'toast', 3200);
+}
+function ptError(e){
+  const m = (e && (e.message || e.error_description || e.msg)) || String(e);
+  const map = [
+    [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
+    [/already registered|already been registered|user_already_exists/i, 'Esse e-mail já tem conta. Use a aba "Entrar".'],
+    [/password should be at least|weak/i, 'A senha precisa ter pelo menos 6 caracteres.'],
+    [/email not confirmed/i, 'E-mail ainda não confirmado. Peça para a organizadora desativar a confirmação por e-mail no Supabase.'],
+    [/invalid.*email|email.*invalid/i, 'Esse e-mail não parece válido.'],
+    [/rate limit|too many/i, 'Muitas tentativas. Espere um minutinho e tente de novo.'],
+    [/failed to fetch|network/i, 'Sem conexão com o servidor. Verifique a internet.'],
+  ];
+  for (const [re, pt] of map) if (re.test(m)) return pt;
+  return m.replace(/^.*?ERROR:\s*/,'');
+}
+
+/* =====================================================================
+   Camada de dados — Supabase (real) ou Demonstração (localStorage)
+   ===================================================================== */
+function makeSupabaseApi(sb){
+  const ck = ({data, error}) => { if (error) throw error; return data; };
+  return {
+    async session(){ const { data } = await sb.auth.getSession(); return data.session?.user || null; },
+    async signUp(email, password, display_name, avatar){
+      const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ display_name, avatar } } });
+      if (error) throw error;
+      if (!data.session) throw new Error('Conta criada, mas o Supabase pediu confirmação por e-mail. A organizadora precisa desativar "Confirm email" (veja o LEIAME).');
+      return data.user;
+    },
+    async signIn(email, password){ return ck(await sb.auth.signInWithPassword({ email, password })).user; },
+    async signOut(){ await sb.auth.signOut(); },
+    async settings(){ return ck(await sb.from('settings').select('*').eq('id',1).single()); },
+    async saveSettings(patch){ ck(await sb.from('settings').update(patch).eq('id',1)); },
+    async profiles(){ return ck(await sb.from('profiles').select('*').order('display_name')); },
+    async saveProfile(uid, patch){ ck(await sb.from('profiles').update(patch).eq('id', uid)); },
+    async status(){ return ck(await sb.rpc('draw_status')); },
+    async myTarget(uid){ const d = ck(await sb.from('assignments').select('receiver').eq('giver', uid).maybeSingle()); return d?.receiver || null; },
+    async draw(){ return ck(await sb.rpc('draw_name')); },
+    async wishes(){ return ck(await sb.from('wishes').select('*').order('created_at')); },
+    async addWish(title, link){ ck(await sb.from('wishes').insert({ title, link: link || null })); },
+    async delWish(id){ ck(await sb.from('wishes').delete().eq('id', id)); },
+    async pairs(){ return ck(await sb.from('assignments').select('giver,receiver')); },
+    async setTarget(g, r){ ck(await sb.rpc('admin_set_target', { p_giver:g, p_receiver:r })); },
+    async resetDraw(){ ck(await sb.rpc('admin_reset_draw')); },
+    async removeUser(u){ ck(await sb.rpc('admin_remove_participant', { p_user:u })); },
+  };
+}
+
+function makeDemoApi(){
+  const KEY = 'amigo-secreto-demo-v1';
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  let db = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (!db){
+    const fam = [['Vovó Lurdes','👵'],['Tio João','🎅'],['Tia Carla','🤶'],['Primo Léo','🦊'],['Ana','🦄']];
+    db = { users:[], settings:{ id:1, draw_open:true, event_title:'Amigo Secreto da Família', event_date:'24/12 às 20h', budget:'R$ 100', message:'Ho ho ho! Este é o modo demonstração — crie sua conta para testar 🎅' }, pairs:[], wishes:[], session:null };
+    fam.forEach(([n,a]) => db.users.push({ id:uid(), email:n.toLowerCase().replace(/\W/g,'')+'@demo', password:'demo123', display_name:n, avatar:a, is_admin:false }));
+    db.wishes.push({ id:uid(), user_id:db.users[0].id, title:'Livro de receitas', link:null });
+    db.wishes.push({ id:uid(), user_id:db.users[0].id, title:'Manta quentinha', link:null });
+    db.wishes.push({ id:uid(), user_id:db.users[1].id, title:'Camisa do time', link:'https://example.com' });
+  }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  const me = () => db.users.find(u => u.id === db.session);
+  const isAdmin = () => !!me()?.is_admin;
+  const wait = (ms=180) => new Promise(r => setTimeout(r, ms));
+  const pub = u => ({ id:u.id, display_name:u.display_name, avatar:u.avatar, is_admin:u.is_admin });
+  return {
+    async session(){ await wait(50); return me() ? { id:me().id, email:me().email } : null; },
+    async signUp(email, password, display_name, avatar){
+      await wait(); email = email.toLowerCase().trim();
+      if (password.length < 6) throw new Error('Password should be at least 6 characters');
+      if (db.users.some(u => u.email === email)) throw new Error('User already registered');
+      const first = !db.users.some(u => u.is_admin);
+      const u = { id:uid(), email, password, display_name, avatar, is_admin:first };
+      db.users.push(u); db.session = u.id; save(); return { id:u.id, email };
+    },
+    async signIn(email, password){
+      await wait(); const u = db.users.find(x => x.email === email.toLowerCase().trim() && x.password === password);
+      if (!u) throw new Error('Invalid login credentials'); db.session = u.id; save(); return { id:u.id, email:u.email };
+    },
+    async signOut(){ db.session = null; save(); },
+    async settings(){ return { ...db.settings }; },
+    async saveSettings(p){ if (!isAdmin()) throw new Error('Apenas a administradora'); Object.assign(db.settings, p); save(); },
+    async profiles(){ return db.users.map(pub).sort((a,b) => a.display_name.localeCompare(b.display_name)); },
+    async saveProfile(id, p){ Object.assign(db.users.find(u => u.id === id), p); save(); },
+    async status(){ return db.users.map(u => ({ user_id:u.id, has_drawn: db.pairs.some(p => p.giver === u.id) })); },
+    async myTarget(id){ return db.pairs.find(p => p.giver === id)?.receiver || null; },
+    async draw(){
+      await wait(); const m = me().id; const ex = db.pairs.find(p => p.giver === m); if (ex) return ex.receiver;
+      if (!db.settings.draw_open) throw new Error('O sorteio ainda não foi liberado pela organizadora 🎄');
+      if (db.users.length < 3) throw new Error('Precisamos de pelo menos 3 participantes para sortear');
+      const drawn = id => db.pairs.some(p => p.giver === id), taken = id => db.pairs.some(p => p.receiver === id);
+      const left = db.users.filter(u => !drawn(u.id));
+      let pick = null;
+      if (left.length === 2){ const o = left.find(u => u.id !== m); if (!taken(o.id)) pick = o.id; }
+      if (!pick){ const av = db.users.filter(u => u.id !== m && !taken(u.id)); if (av.length) pick = av[Math.floor(Math.random()*av.length)].id; }
+      if (!pick){ const v = db.pairs[Math.floor(Math.random()*db.pairs.length)]; pick = v.receiver; v.receiver = m; }
+      db.pairs.push({ giver:m, receiver:pick }); save(); return pick;
+    },
+    async wishes(){ return db.wishes.slice(); },
+    async addWish(title, link){
+      if (db.wishes.filter(w => w.user_id === me().id).length >= 3) throw new Error('Cada pessoa pode ter no máximo 3 sugestões 🎁');
+      db.wishes.push({ id:uid(), user_id:me().id, title, link:link || null }); save();
+    },
+    async delWish(id){ db.wishes = db.wishes.filter(w => w.id !== id); save(); },
+    async pairs(){ if (!isAdmin()) return []; return db.pairs.map(p => ({ ...p })); },
+    async setTarget(g, r){
+      if (!isAdmin()) throw new Error('Apenas a administradora');
+      if (g === r) throw new Error('Ninguém pode tirar a si mesmo 😅');
+      const mine = db.pairs.find(p => p.giver === g); if (!mine) throw new Error('Essa pessoa ainda não sorteou');
+      if (mine.receiver === r) return;
+      const other = db.pairs.find(p => p.receiver === r);
+      if (other){ if (other.giver === mine.receiver) throw new Error('Essa troca faria alguém tirar a si mesmo. Tente outra combinação.'); other.receiver = mine.receiver; }
+      mine.receiver = r; save();
+    },
+    async resetDraw(){ if (!isAdmin()) throw new Error('Apenas a administradora'); db.pairs = []; save(); },
+    async removeUser(id){
+      if (!isAdmin()) throw new Error('Apenas a administradora');
+      const theirs = db.pairs.find(p => p.giver === id)?.receiver;
+      db.pairs = db.pairs.filter(p => p.giver !== id);
+      if (theirs) { db.pairs = db.pairs.filter(p => !(p.receiver === id && p.giver === theirs)); db.pairs.forEach(p => { if (p.receiver === id) p.receiver = theirs; }); }
+      else db.pairs = db.pairs.filter(p => p.receiver !== id);
+      db.users = db.users.filter(u => u.id !== id); db.wishes = db.wishes.filter(w => w.user_id !== id); save();
+    },
+  };
+}
+
+/* =====================================================================
+   Estado + renderização
+   ===================================================================== */
+let api;
+const S = { user:null, me:null, profiles:[], byId:{}, settings:{}, status:{}, target:null, wishes:[], pairs:[],
+            tab:'sorteio', authTab:'entrar', avatar:'🎅', showFriend:false, showPairs:false, drawing:false };
+
+async function loadAll(){
+  const [settings, profiles, status, wishes] = await Promise.all([api.settings(), api.profiles(), api.status(), api.wishes()]);
+  S.settings = settings; S.profiles = profiles;
+  S.byId = Object.fromEntries(profiles.map(p => [p.id, p]));
+  S.status = Object.fromEntries(status.map(s => [s.user_id, s.has_drawn]));
+  S.wishes = wishes; S.me = S.byId[S.user.id];
+  S.target = await api.myTarget(S.user.id);
+  S.pairs = S.me?.is_admin ? await api.pairs() : [];
+}
+
+function render(){
+  const app = $('#app');
+  const demo = DEMO ? `<div class="demo">🧪 Modo demonstração — os dados ficam só neste navegador. Configure o Supabase no <b>config.js</b> para usar de verdade.</div>` : '';
+  if (!S.user){ app.innerHTML = demo + header(false) + authView(); return; }
+  if (!S.me){ app.innerHTML = demo + header(false) + `<div class="card center"><h2>Quase lá…</h2><p class="lead">Seu perfil está sendo criado. Recarregue a página em alguns segundos.</p><button class="btn" data-a="logout">Sair</button></div>`; return; }
+  const views = { sorteio:drawView, desejos:wishesView, familia:familyView, admin:adminView };
+  app.innerHTML = demo + header(true) + (views[S.tab] || drawView)() + navView();
+}
+
+function header(logged){
+  const title = esc(S.settings.event_title || 'Amigo Secreto da Família');
+  return `<div class="top"><div class="logo">🎄</div><h1>${title}<small>Natal em família ✨</small></h1>
+    ${logged ? `<div class="me"><div class="av">${esc(S.me.avatar)}</div><button data-a="logout" title="Sair">Sair</button></div>` : ''}</div>`;
+}
+
+function navView(){
+  const items = [['sorteio','🎁','Sorteio'],['desejos','📝','Meus desejos'],['familia','👨‍👩‍👧‍👦','Família']];
+  if (S.me?.is_admin) items.push(['admin','👑','Admin']);
+  return `<nav class="nav">${items.map(([k,e,t]) => `<button class="${S.tab===k?'on':''}" data-tab="${k}"><span class="e">${e}</span>${t}</button>`).join('')}</nav>`;
+}
+
+/* ---------- login / cadastro ---------- */
+function authView(){
+  const reg = S.authTab === 'criar';
+  return `<div class="card ribbon">
+    <div class="tabs-auth"><button class="${!reg?'on':''}" data-auth="entrar">Entrar</button><button class="${reg?'on':''}" data-auth="criar">Criar conta</button></div>
+    <form id="authForm" autocomplete="on">
+      ${reg ? `<label>Seu nome (como a família te chama)</label><input name="name" maxlength="40" required placeholder="Ex.: Tia Carla">
+      <label>Escolha seu personagem</label><div class="avatars">${AVATARS.map(a => `<button type="button" class="${S.avatar===a?'on':''}" data-av="${a}">${a}</button>`).join('')}</div>` : ''}
+      <label>E-mail</label><input name="email" type="email" required autocomplete="email" placeholder="seuemail@exemplo.com">
+      <label>Senha</label><input name="password" type="password" required minlength="6" autocomplete="${reg?'new-password':'current-password'}" placeholder="Mínimo 6 caracteres">
+      ${reg ? '<div class="hint">Guarde bem sua senha! 🔐</div>' : ''}
+      <button class="btn ${reg?'green':''} block mt" type="submit">${reg ? '🎉 Criar minha conta' : '🎄 Entrar na brincadeira'}</button>
+      <div class="msg" id="authMsg"></div>
+    </form>
+    ${!reg ? `<p class="hint center mt">Primeira vez aqui? Toque em <b>Criar conta</b>.</p>` : ''}
+  </div>`;
+}
+
+/* ---------- sorteio ---------- */
+function drawView(){
+  const st = S.settings, t = S.target && S.byId[S.target];
+  const info = `<div class="info-grid mt">
+      <div class="info"><span>📅 Data da troca</span><b>${esc(st.event_date || 'A definir')}</b></div>
+      <div class="info"><span>💰 Valor sugerido</span><b>${esc(st.budget || 'Livre')}</b></div>
+      <div class="info"><span>👥 Participantes</span><b>${S.profiles.length}</b></div></div>`;
+  const msg = st.message ? `<p class="lead center" style="margin:0">${esc(st.message)}</p>` : '';
+  if (t){
+    const tw = S.wishes.filter(w => w.user_id === t.id);
+    return `<div class="card ribbon"><div class="stage">
+      <span class="pill green">✅ Você já sorteou!</span>
+      <h2 class="mt">Seu amigo secreto é…</h2>
+      <div class="friend ${S.showFriend?'':'secret'}" id="friendBox"><div class="av">${esc(t.avatar)}</div><div class="name">${esc(t.display_name)}</div></div>
+      <button class="btn ${S.showFriend?'ghost':'gold'} small mt" data-a="toggleFriend">${S.showFriend ? '🙈 Esconder' : '👀 Mostrar (cuidado com quem está olhando!)'}</button>
+    </div></div>
+    <div class="card"><h2>🎁 Sugestões de ${S.showFriend ? esc(t.display_name) : '???'}</h2>
+      ${S.showFriend ? (tw.length ? `<div class="slots">${tw.map(w => wishItem(w,false)).join('')}</div>` : `<p class="lead">Ainda não colocou sugestões. Dá uma olhadinha depois! 👀</p>`) : `<p class="lead">Toque em "Mostrar" para ver.</p>`}
+    </div>
+    <div class="card">${msg}${info}</div>`;
+  }
+  const open = st.draw_open;
+  return `<div class="card ribbon"><div class="stage">
+      <span class="pill ${open?'green':'red'}">${open ? '🟢 Sorteio liberado!' : '⏳ Aguardando a organizadora liberar'}</span>
+      <button class="gift ${open?'idle':''}" id="gift" data-a="draw" ${open?'':'disabled'} aria-label="Sortear">
+        <div class="box"></div><div class="lid"><div class="bow">🎀</div></div></button>
+      <div class="slot" id="slot">${open ? 'Toque no presente!' : '🔒'}</div>
+      <p class="lead" style="margin-top:6px">${open ? 'Você vai tirar um nome e ele será só seu. Ninguém mais fica sabendo!' : 'Quando o sorteio for liberado, volte aqui para abrir seu presente.'}</p>
+    </div></div>
+    <div class="card">${msg}${info}</div>`;
+}
+
+/* ---------- desejos ---------- */
+function wishItem(w, canDelete){
+  const u = safeUrl(w.link);
+  return `<div class="wish"><div class="ico">🎁</div><div class="t">${esc(w.title)}${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(u.replace(/^https?:\/\//,''))}</a>` : ''}</div>
+    ${canDelete ? `<button class="x" data-del="${esc(w.id)}" title="Remover">✕</button>` : ''}</div>`;
+}
+function wishesView(){
+  const mine = S.wishes.filter(w => w.user_id === S.user.id);
+  const full = mine.length >= 3;
+  return `<div class="card ribbon"><h2>📝 Minha lista para o Papai Noel</h2>
+    <p class="lead">Coloque até 3 sugestões de presente. Quem te tirou vai ver! 🤫</p>
+    <div class="meter">${[0,1,2].map(i => `<i class="${i<mine.length?'on':''}"></i>`).join('')}<span class="hint" style="margin:0 0 0 6px">${mine.length}/3</span></div>
+    <div class="slots">${mine.map(w => wishItem(w,true)).join('')}${Array.from({length:3-mine.length}, () => `<div class="wish empty">✨ espaço livre</div>`).join('')}</div>
+    ${full ? `<p class="hint mt">Lista cheia! Remova uma sugestão para adicionar outra.</p>` : `
+    <form id="wishForm" class="mt">
+      <label>O que você gostaria de ganhar?</label><input name="title" maxlength="120" required placeholder="Ex.: Perfume, livro, chinelo tamanho 38...">
+      <label>Link (opcional)</label><input name="link" type="url" maxlength="500" placeholder="https://...">
+      <button class="btn green block mt" type="submit">➕ Adicionar à lista</button>
+    </form>`}
+  </div>
+  <div class="card"><h2>🧑‍🎄 Meu personagem</h2>
+    <form id="profileForm"><label>Nome</label><input name="name" maxlength="40" required value="${esc(S.me.display_name)}">
+    <label>Personagem</label><div class="avatars">${AVATARS.map(a => `<button type="button" class="${S.me.avatar===a?'on':''}" data-pav="${a}">${a}</button>`).join('')}</div>
+    <button class="btn ghost block mt" type="submit">💾 Salvar</button></form>
+  </div>`;
+}
+
+/* ---------- família ---------- */
+function familyView(){
+  const done = S.profiles.filter(p => S.status[p.id]).length, n = S.profiles.length || 1;
+  return `<div class="card ribbon"><h2>👨‍👩‍👧‍👦 A família</h2>
+    <p class="lead">Toque em alguém para ver as sugestões de presente.</p>
+    <div class="row" style="justify-content:space-between"><b>Já sortearam</b><span class="pill">${done}/${S.profiles.length}</span></div>
+    <div class="progress"><div style="width:${Math.round(done/n*100)}%"></div></div>
+  </div>
+  <div class="people">${S.profiles.map(p => {
+    const ws = S.wishes.filter(w => w.user_id === p.id);
+    const isT = S.showFriend && p.id === S.target;
+    return `<details class="person ${isT?'target':''}"><summary><div class="av">${esc(p.avatar)}</div>
+      <div class="nm">${esc(p.display_name)}${p.id===S.user.id?' <small>(você)</small>':''}<small>${S.status[p.id] ? '✅ já sorteou' : '⏳ ainda não sorteou'} · ${ws.length}/3 sugestões${isT?' · ⭐ seu amigo secreto':''}</small></div>
+      <span class="chev">›</span></summary>
+      <div class="body">${ws.length ? ws.map(w => wishItem(w,false)).join('') : '<p class="hint">Nenhuma sugestão ainda.</p>'}</div></details>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- admin ---------- */
+function adminView(){
+  if (!S.me.is_admin) return '';
+  const st = S.settings;
+  const opts = sel => S.profiles.map(p => `<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.avatar)} ${esc(p.display_name)}</option>`).join('');
+  const pairs = S.pairs.slice().sort((a,b) => (S.byId[a.giver]?.display_name||'').localeCompare(S.byId[b.giver]?.display_name||''));
+  return `<div class="card ribbon"><h2>👑 Painel da organizadora</h2>
+    <p class="lead">Só você vê esta tela.</p>
+    <div class="switch"><button class="tg ${st.draw_open?'on':''}" data-a="toggleOpen" aria-label="Liberar sorteio"></button>
+      <div><b>${st.draw_open ? 'Sorteio LIBERADO' : 'Sorteio FECHADO'}</b><div class="hint" style="margin:0">${st.draw_open ? 'A família já pode abrir os presentes.' : 'Libere quando todos tiverem criado conta.'}</div></div></div>
+    <form id="settingsForm" class="mt">
+      <label>Nome do evento</label><input name="event_title" maxlength="60" value="${esc(st.event_title)}">
+      <div class="row"><div style="flex:1;min-width:140px"><label>Data da troca</label><input name="event_date" maxlength="40" value="${esc(st.event_date)}"></div>
+      <div style="flex:1;min-width:140px"><label>Valor sugerido</label><input name="budget" maxlength="40" value="${esc(st.budget)}"></div></div>
+      <label>Recado para a família</label><textarea name="message" rows="2" maxlength="300">${esc(st.message)}</textarea>
+      <button class="btn green block mt" type="submit">💾 Salvar informações</button>
+    </form></div>
+
+  <div class="card"><div class="row" style="justify-content:space-between"><h2>🎲 Quem tirou quem</h2><span class="pill">${S.pairs.length}/${S.profiles.length} sortearam</span></div>
+    <p class="lead">Mude o amigo de alguém (inclusive o seu). Se o nome escolhido já era de outra pessoa, as duas trocam automaticamente, assim ninguém fica repetido.</p>
+    ${!S.showPairs ? `<button class="btn gold block" data-a="togglePairs">🙈 Revelar sorteio (spoiler!)</button>` : `
+      <button class="btn ghost small" data-a="togglePairs">🙈 Esconder</button>
+      <div class="slots mt">${pairs.length ? pairs.map(p => { const g = S.byId[p.giver]; return g ? `<div class="pair"><div class="g"><div class="av">${esc(g.avatar)}</div><span>${esc(g.display_name)}${g.id===S.user.id?' (você)':''}</span></div><span class="arrow">➜</span>
+        <select data-pair="${esc(p.giver)}">${opts(p.receiver)}</select></div>` : ''; }).join('') : '<p class="hint">Ninguém sorteou ainda.</p>'}</div>`}
+  </div>
+
+  <div class="card"><h2>🧑‍🤝‍🧑 Participantes</h2>
+    <p class="lead">Remova contas duplicadas ou de quem desistiu. O sorteio se ajusta sozinho.</p>
+    <div class="slots">${S.profiles.map(p => `<div class="wish"><div class="ico">${esc(p.avatar)}</div><div class="t">${esc(p.display_name)}${p.is_admin?' 👑':''}</div>
+      ${p.id!==S.user.id ? `<button class="x" data-rm="${esc(p.id)}" title="Remover">✕</button>` : ''}</div>`).join('')}</div>
+    <div class="danger"><button class="btn block" data-a="reset">♻️ Apagar sorteio e recomeçar</button>
+    <p class="hint center">Todos precisarão sortear de novo. As sugestões continuam.</p></div>
+  </div>`;
+}
+
+/* =====================================================================
+   Ações
+   ===================================================================== */
+async function refresh(){ try { await loadAll(); } catch(e){ toast(ptError(e), true); } render(); }
+
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-a],[data-tab],[data-auth],[data-av],[data-pav],[data-del],[data-rm]');
+  if (!el) return;
+  const d = el.dataset;
+  if (d.tab){ S.tab = d.tab; render(); window.scrollTo({top:0,behavior:'smooth'}); refresh(); return; }
+  if (d.auth){ S.authTab = d.auth; render(); return; }
+  if (d.av){ S.avatar = d.av; document.querySelectorAll('[data-av]').forEach(b => b.classList.toggle('on', b === el)); return; }
+  if (d.pav){ S.me.avatar = d.pav; document.querySelectorAll('[data-pav]').forEach(b => b.classList.toggle('on', b === el)); return; }
+  if (d.del){ try { await api.delWish(isNaN(d.del) ? d.del : Number(d.del)); toast('Sugestão removida'); } catch(e){ toast(ptError(e), true); } refresh(); return; }
+  if (d.rm){ const p = S.byId[d.rm]; if (!confirm(`Remover ${p.display_name} do amigo secreto? A conta e as sugestões serão apagadas.`)) return;
+    try { await api.removeUser(d.rm); toast(`${p.display_name} foi removido(a)`); } catch(e){ toast(ptError(e), true); } refresh(); return; }
+  switch (d.a){
+    case 'logout': await api.signOut(); S.user = null; S.me = null; S.tab = 'sorteio'; S.showFriend = false; render(); break;
+    case 'toggleFriend': S.showFriend = !S.showFriend; render(); break;
+    case 'togglePairs': S.showPairs = !S.showPairs; render(); break;
+    case 'toggleOpen': try { await api.saveSettings({ draw_open: !S.settings.draw_open }); toast(S.settings.draw_open ? 'Sorteio fechado 🔒' : 'Sorteio liberado! 🎉'); } catch(e){ toast(ptError(e), true); } refresh(); break;
+    case 'reset': if (!confirm('Tem certeza? TODO o sorteio será apagado e todos terão que sortear de novo.')) return;
+      try { await api.resetDraw(); toast('Sorteio apagado. Pode recomeçar! ♻️'); } catch(e){ toast(ptError(e), true); } refresh(); break;
+    case 'draw': doDraw(); break;
+  }
+});
+
+document.addEventListener('change', async ev => {
+  const s = ev.target.closest('select[data-pair]'); if (!s) return;
+  const g = s.dataset.pair, r = s.value;
+  try { await api.setTarget(g, r); toast(`${S.byId[g].display_name} agora tirou ${S.byId[r].display_name} ✅`); }
+  catch(e){ toast(ptError(e), true); }
+  refresh();
+});
+
+document.addEventListener('submit', async ev => {
+  ev.preventDefault(); const f = ev.target, fd = new FormData(f), btn = f.querySelector('button[type=submit]');
+  if (btn) btn.disabled = true;
+  try {
+    if (f.id === 'authForm'){
+      const email = fd.get('email').trim(), pw = fd.get('password');
+      S.user = S.authTab === 'criar' ? await api.signUp(email, pw, fd.get('name').trim(), S.avatar) : await api.signIn(email, pw);
+      await loadAll(); render();
+      toast(S.authTab === 'criar' ? `Bem-vindo(a), ${S.me?.display_name || ''}! 🎄` : `Que bom te ver, ${S.me?.display_name || ''}! 🎅`);
+      return;
+    }
+    if (f.id === 'wishForm'){
+      const link = (fd.get('link') || '').trim();
+      if (link && !safeUrl(link)) throw new Error('O link precisa começar com http:// ou https://');
+      await api.addWish(fd.get('title').trim(), link); toast('Sugestão adicionada! 🎁'); await refresh(); return;
+    }
+    if (f.id === 'profileForm'){ await api.saveProfile(S.user.id, { display_name: fd.get('name').trim(), avatar: S.me.avatar }); toast('Perfil salvo! ✨'); await refresh(); return; }
+    if (f.id === 'settingsForm'){ await api.saveSettings(Object.fromEntries(['event_title','event_date','budget','message'].map(k => [k, fd.get(k)]))); toast('Informações salvas! ✨'); await refresh(); return; }
+  } catch(e){
+    const m = $('#authMsg'); if (f.id === 'authForm' && m){ m.textContent = ptError(e); m.className = 'msg err show'; } else toast(ptError(e), true);
+  } finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
+});
+
+/* ---------- animação do sorteio ---------- */
+async function doDraw(){
+  if (S.drawing) return; S.drawing = true;
+  const gift = $('#gift'), slot = $('#slot');
+  gift.classList.remove('idle'); gift.classList.add('shake');
+  const names = S.profiles.filter(p => p.id !== S.user.id);
+  let i = 0; const spin = setInterval(() => { const p = names[i++ % names.length]; if (p) slot.textContent = `${p.avatar} ${p.display_name}`; }, 90);
+  try {
+    const [res] = await Promise.all([api.draw(), new Promise(r => setTimeout(r, 2200))]);
+    clearInterval(spin);
+    await loadAll();
+    const t = S.byId[res];
+    gift.classList.remove('shake'); gift.classList.add('open');
+    slot.innerHTML = `<span class="reveal" style="display:inline-block">${esc(t.avatar)} ${esc(t.display_name)}!</span>`;
+    confetti();
+    setTimeout(() => { S.showFriend = true; S.drawing = false; render(); }, 2000);
+  } catch(e){
+    clearInterval(spin); gift.classList.remove('shake'); gift.classList.add('idle'); slot.textContent = 'Toque no presente!';
+    S.drawing = false; toast(ptError(e), true);
+  }
+}
+
+/* ---------- neve ---------- */
+(function snow(){
+  const c = $('#snow'), x = c.getContext('2d'); let W, H, flakes = [];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
+  size(); addEventListener('resize', size);
+  const N = Math.min(110, Math.floor(innerWidth/9));
+  for (let i=0;i<N;i++) flakes.push({ x:Math.random()*W, y:Math.random()*H, r:Math.random()*2.6+0.8, s:Math.random()*0.7+0.3, d:Math.random()*Math.PI*2 });
+  function tick(){
+    x.clearRect(0,0,W,H); x.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of flakes){
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, Math.PI*2); x.fill();
+      if (!reduce){ f.y += f.s; f.d += 0.01; f.x += Math.sin(f.d)*0.4; if (f.y > H+5){ f.y = -5; f.x = Math.random()*W; } }
+    }
+    if (!reduce) requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* ---------- confete ---------- */
+function confetti(){
+  const c = $('#confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const colors = ['#e23b3b','#1f9d55','#ffc83d','#ffffff','#3d7bff'];
+  const ps = Array.from({length:160}, () => ({ x:innerWidth/2, y:innerHeight/2.4, vx:(Math.random()-.5)*16, vy:Math.random()*-16-4,
+    w:Math.random()*8+5, h:Math.random()*5+4, r:Math.random()*6, vr:(Math.random()-.5)*.4, c:colors[Math.floor(Math.random()*colors.length)] }));
+  let t = 0;
+  (function f(){
+    x.clearRect(0,0,c.width,c.height);
+    for (const p of ps){ p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w/2,-p.h/2,p.w,p.h); x.restore(); }
+    if (++t < 160) requestAnimationFrame(f); else x.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+/* =====================================================================
+   Início
+   ===================================================================== */
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+(async function boot(){
+  try {
+    if (DEMO) api = makeDemoApi();
+    else {
+      await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+      api = makeSupabaseApi(window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY));
+    }
+    S.user = await api.session();
+    if (S.user) await loadAll();
+  } catch(e){ toast(ptError(e), true); }
+  render();
+})();
+</script>
+</body>
+</html>
