@@ -197,7 +197,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--gold)}
    🎄 Amigo Secreto da Família
    ===================================================================== */
 const CFG = window.AMIGO_SECRETO_CONFIG || {};
-const DEMO = !(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+const DEMO = !(CFG.FIREBASE && CFG.FIREBASE.apiKey);
+const FB_VER = '10.14.1';
 const AVATARS = ['🎅','🤶','🧝','⛄','🦌','🐧','🎄','🍪','🧦','🔔','⭐','🎁','🐻‍❄️','🦊','🐱','🐶','🦄','👼'];
 
 /* ---------- utilidades ---------- */
@@ -211,47 +212,159 @@ function toast(text, err=false){
 function ptError(e){
   const m = (e && (e.message || e.error_description || e.msg)) || String(e);
   const map = [
-    [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
-    [/already registered|already been registered|user_already_exists/i, 'Esse e-mail já tem conta. Use a aba "Entrar".'],
-    [/password should be at least|weak/i, 'A senha precisa ter pelo menos 6 caracteres.'],
-    [/email not confirmed/i, 'E-mail ainda não confirmado. Peça para a organizadora desativar a confirmação por e-mail no Supabase.'],
-    [/invalid.*email|email.*invalid/i, 'Esse e-mail não parece válido.'],
-    [/rate limit|too many/i, 'Muitas tentativas. Espere um minutinho e tente de novo.'],
-    [/failed to fetch|network/i, 'Sem conexão com o servidor. Verifique a internet.'],
+    [/invalid login credentials|invalid-credential|wrong-password|user-not-found/i, 'E-mail ou senha incorretos.'],
+    [/already registered|email-already-in-use/i, 'Esse e-mail já tem conta. Use a aba "Entrar".'],
+    [/password should be at least|weak-password/i, 'A senha precisa ter pelo menos 6 caracteres.'],
+    [/invalid-email/i, 'Esse e-mail não parece válido.'],
+    [/too-many-requests|rate limit/i, 'Muitas tentativas. Espere um minutinho e tente de novo.'],
+    [/permission-denied|insufficient permissions/i, 'Você não tem permissão para fazer isso.'],
+    [/failed to fetch|network|unavailable|offline/i, 'Sem conexão com o servidor. Verifique a internet e tente de novo.'],
   ];
   for (const [re, pt] of map) if (re.test(m)) return pt;
   return m.replace(/^.*?ERROR:\s*/,'');
 }
 
 /* =====================================================================
-   Camada de dados — Supabase (real) ou Demonstração (localStorage)
+   Camada de dados — Firebase (real) ou Demonstração (localStorage)
    ===================================================================== */
-function makeSupabaseApi(sb){
-  const ck = ({data, error}) => { if (error) throw error; return data; };
+async function makeFirebaseApi(){
+  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  const [A, AU, FS] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+  const app = A.initializeApp(CFG.FIREBASE);
+  const auth = AU.getAuth(app);
+  const db = FS.getFirestore(app);
+  const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, writeBatch, serverTimestamp, query, limit } = FS;
+  const ready = new Promise(res => { const off = AU.onAuthStateChanged(auth, u => { off(); res(u); }); });
+  const me = () => auth.currentUser;
+  let admin = false;
+  const isAdmin = () => admin;
+  // só a organizadora consegue listar o sorteio (regra do banco); é assim que o site descobre quem é admin
+  const checkAdmin = async () => { try { await getDocs(query(collection(db, 'assignments'), limit(1))); admin = true; } catch { admin = false; } return admin; };
+  const SDEF = { draw_open:false, event_title:'Amigo Secreto da Família', event_date:'24/12', budget:'R$ 100', message:'Ho ho ho! Bem-vindos ao nosso amigo secreto! 🎅' };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const listProfiles = async () => (await getDocs(collection(db, 'profiles'))).docs.map(d => ({ id:d.id, ...d.data() }));
+  const listPairs = async () => (await getDocs(collection(db, 'assignments'))).docs.map(d => ({ giver:d.id, ...d.data() }));
+
+  // garante que quem está logado tem perfil (e importa dados antigos, se houver)
+  async function ensureProfile(name, avatar){
+    const u = me(); const ref = doc(db, 'profiles', u.uid);
+    if ((await getDoc(ref)).exists()) return;
+    let imp = null;
+    try { const s = await getDoc(doc(db, 'imports', u.email.toLowerCase())); if (s.exists()) imp = s.data(); } catch {}
+    await setDoc(ref, {
+      display_name: String(imp?.display_name || name || u.displayName || u.email.split('@')[0]).slice(0, 40),
+      avatar: imp?.avatar || avatar || '🎅', revealed:false, created_at: serverTimestamp() });
+    if (imp){
+      const b = writeBatch(db);
+      (imp.wishes || []).slice(0, 3).forEach((w, i) => b.set(doc(db, 'wishes', `${u.uid}_${i}`), { user_id:u.uid, title:String(w.title).slice(0,120), link:w.link || null, created_at: serverTimestamp() }));
+      b.delete(doc(db, 'imports', u.email.toLowerCase()));
+      try { await b.commit(); } catch {}
+    }
+  }
+
+  // admin: coloca no sorteio quem ainda não tem amigo secreto
+  async function fillDraw(){
+    const [profiles, pairs] = await Promise.all([listProfiles(), listPairs()]);
+    const has = new Set(pairs.map(p => p.giver));
+    const missing = profiles.filter(p => !has.has(p.id)).map(p => p.id);
+    if (!missing.length) return 0;
+    const b = writeBatch(db);
+    if (!pairs.length){
+      if (profiles.length < 3) throw new Error('Precisamos de pelo menos 3 participantes para sortear');
+      const ids = shuffle(profiles.map(p => p.id));
+      ids.forEach((g, i) => b.set(doc(db, 'assignments', g), { receiver: ids[(i + 1) % ids.length], revealed:false }));
+    } else {
+      const work = pairs.map(p => ({ ...p }));
+      for (const n of shuffle(missing)){
+        const pool = work.filter(p => !p.revealed); const v = (pool.length ? pool : work)[Math.floor(Math.random() * (pool.length || work.length))];
+        work.push({ giver:n, receiver:v.receiver, revealed:false }); v.receiver = n;
+        b.set(doc(db, 'assignments', n), { receiver: work[work.length - 1].receiver, revealed:false });
+        b.update(doc(db, 'assignments', v.giver), { receiver: n });
+      }
+    }
+    await b.commit(); return missing.length;
+  }
+
   return {
-    async session(){ const { data } = await sb.auth.getSession(); return data.session?.user || null; },
+    async session(){ const u = await ready; if (!u) return null; await ensureProfile(); if (await checkAdmin()) await this.adminSync(); return { id:u.uid, email:u.email }; },
     async signUp(email, password, display_name, avatar){
-      const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ display_name, avatar } } });
-      if (error) throw error;
-      if (!data.session) throw new Error('Conta criada, mas o Supabase pediu confirmação por e-mail. A organizadora precisa desativar "Confirm email" (veja o LEIAME).');
-      return data.user;
+      const { user } = await AU.createUserWithEmailAndPassword(auth, email, password);
+      try { await AU.updateProfile(user, { displayName: display_name }); } catch {}
+      await ensureProfile(display_name, avatar); if (await checkAdmin()) await this.adminSync();
+      return { id:user.uid, email:user.email };
     },
-    async signIn(email, password){ return ck(await sb.auth.signInWithPassword({ email, password })).user; },
-    async signOut(){ await sb.auth.signOut(); },
-    async settings(){ return ck(await sb.from('settings').select('*').eq('id',1).single()); },
-    async saveSettings(patch){ ck(await sb.from('settings').update(patch).eq('id',1)); },
-    async profiles(){ return ck(await sb.from('profiles').select('*').order('display_name')); },
-    async saveProfile(uid, patch){ ck(await sb.from('profiles').update(patch).eq('id', uid)); },
-    async status(){ return ck(await sb.rpc('draw_status')); },
-    async myTarget(uid){ const d = ck(await sb.from('assignments').select('receiver').eq('giver', uid).maybeSingle()); return d?.receiver || null; },
-    async draw(){ return ck(await sb.rpc('draw_name')); },
-    async wishes(){ return ck(await sb.from('wishes').select('*').order('created_at')); },
-    async addWish(title, link){ ck(await sb.from('wishes').insert({ title, link: link || null })); },
-    async delWish(id){ ck(await sb.from('wishes').delete().eq('id', id)); },
-    async pairs(){ return ck(await sb.from('assignments').select('giver,receiver')); },
-    async setTarget(g, r){ ck(await sb.rpc('admin_set_target', { p_giver:g, p_receiver:r })); },
-    async resetDraw(){ ck(await sb.rpc('admin_reset_draw')); },
-    async removeUser(u){ ck(await sb.rpc('admin_remove_participant', { p_user:u })); },
+    async signIn(email, password){ const { user } = await AU.signInWithEmailAndPassword(auth, email, password); await ensureProfile(); if (await checkAdmin()) await this.adminSync(); return { id:user.uid, email:user.email }; },
+    async signOut(){ admin = false; await AU.signOut(auth); },
+    async adminSync(){
+      const s = await getDoc(doc(db, 'settings', 'main'));
+      if (!s.exists()) await setDoc(doc(db, 'settings', 'main'), SDEF);
+      else if (s.data().draw_open){ const n = await fillDraw(); if (n) toast(`${n} participante(s) novo(s) incluído(s) no sorteio 🎁`); }
+    },
+    async settings(){ const s = await getDoc(doc(db, 'settings', 'main')); return { ...SDEF, ...(s.exists() ? s.data() : {}) }; },
+    async saveSettings(patch){ await setDoc(doc(db, 'settings', 'main'), patch, { merge:true }); },
+    async setDrawOpen(open){ if (open) await fillDraw(); await setDoc(doc(db, 'settings', 'main'), { draw_open: open }, { merge:true }); },
+    async profiles(){ return (await listProfiles()).map(p => ({ id:p.id, display_name:p.display_name, avatar:p.avatar, revealed:!!p.revealed, is_admin: p.id === me()?.uid && isAdmin() }))
+      .sort((a,b) => a.display_name.localeCompare(b.display_name)); },
+    async saveProfile(uid, patch){ await updateDoc(doc(db, 'profiles', uid), patch); },
+    async status(){ return (await listProfiles()).map(p => ({ user_id:p.id, has_drawn:!!p.revealed })); },
+    async myTarget(uid){ const s = await getDoc(doc(db, 'assignments', uid)); return s.exists() && s.data().revealed ? s.data().receiver : null; },
+    async draw(){
+      const st = await this.settings();
+      if (!st.draw_open) throw new Error('O sorteio ainda não foi liberado pela organizadora 🎄');
+      const uid = me().uid, s = await getDoc(doc(db, 'assignments', uid));
+      if (!s.exists()) throw new Error('Seu nome ainda não entrou no sorteio. Avise a organizadora para abrir o site e te incluir 😉');
+      const b = writeBatch(db);
+      b.update(doc(db, 'assignments', uid), { revealed:true });
+      b.update(doc(db, 'profiles', uid), { revealed:true });
+      await b.commit(); return s.data().receiver;
+    },
+    async wishes(){ return (await getDocs(collection(db, 'wishes'))).docs.map(d => ({ id:d.id, ...d.data() }))
+      .sort((a,b) => (a.created_at?.seconds || 0) - (b.created_at?.seconds || 0)); },
+    async addWish(title, link){
+      const uid = me().uid;
+      const used = new Set((await getDocs(collection(db, 'wishes'))).docs.map(d => d.id));
+      const slot = [0,1,2].map(i => `${uid}_${i}`).find(id => !used.has(id));
+      if (!slot) throw new Error('Cada pessoa pode ter no máximo 3 sugestões 🎁');
+      await setDoc(doc(db, 'wishes', slot), { user_id:uid, title, link: link || null, created_at: serverTimestamp() });
+    },
+    async delWish(id){ await deleteDoc(doc(db, 'wishes', String(id))); },
+    async pairs(){ return (await listPairs()).map(p => ({ giver:p.giver, receiver:p.receiver })); },
+    async setTarget(g, r){
+      if (g === r) throw new Error('Ninguém pode tirar a si mesmo 😅');
+      const pairs = await listPairs();
+      const mine = pairs.find(p => p.giver === g); if (!mine) throw new Error('Essa pessoa ainda não está no sorteio');
+      if (mine.receiver === r) return;
+      const other = pairs.find(p => p.receiver === r);
+      const b = writeBatch(db);
+      if (other){
+        if (other.giver === mine.receiver) throw new Error('Essa troca faria alguém tirar a si mesmo. Tente outra combinação.');
+        b.update(doc(db, 'assignments', other.giver), { receiver: mine.receiver });
+      }
+      b.update(doc(db, 'assignments', g), { receiver: r });
+      await b.commit();
+    },
+    async resetDraw(){
+      const [pairs, profiles] = await Promise.all([listPairs(), listProfiles()]);
+      const b = writeBatch(db);
+      pairs.forEach(p => b.delete(doc(db, 'assignments', p.giver)));
+      profiles.forEach(p => b.update(doc(db, 'profiles', p.id), { revealed:false }));
+      b.set(doc(db, 'settings', 'main'), { draw_open:false }, { merge:true });
+      await b.commit();
+    },
+    async removeUser(id){
+      if (id === me().uid) throw new Error('Você não pode remover a si mesma');
+      const pairs = await listPairs();
+      const theirs = pairs.find(p => p.giver === id)?.receiver;
+      const b = writeBatch(db);
+      if (theirs) b.delete(doc(db, 'assignments', id));
+      pairs.filter(p => p.receiver === id).forEach(p => {
+        if (!theirs || p.giver === theirs) b.delete(doc(db, 'assignments', p.giver));
+        else b.update(doc(db, 'assignments', p.giver), { receiver: theirs });
+      });
+      [0,1,2].forEach(i => b.delete(doc(db, 'wishes', `${id}_${i}`)));
+      b.delete(doc(db, 'profiles', id));
+      await b.commit();
+    },
   };
 }
 
@@ -289,6 +402,7 @@ function makeDemoApi(){
     async signOut(){ db.session = null; save(); },
     async settings(){ return { ...db.settings }; },
     async saveSettings(p){ if (!isAdmin()) throw new Error('Apenas a administradora'); Object.assign(db.settings, p); save(); },
+    async setDrawOpen(open){ return this.saveSettings({ draw_open: open }); },
     async profiles(){ return db.users.map(pub).sort((a,b) => a.display_name.localeCompare(b.display_name)); },
     async saveProfile(id, p){ Object.assign(db.users.find(u => u.id === id), p); save(); },
     async status(){ return db.users.map(u => ({ user_id:u.id, has_drawn: db.pairs.some(p => p.giver === u.id) })); },
@@ -352,9 +466,9 @@ async function loadAll(){
 
 function render(){
   const app = $('#app');
-  const demo = DEMO ? `<div class="demo">🧪 Modo demonstração — os dados ficam só neste navegador. Configure o Supabase no <b>config.js</b> para usar de verdade.</div>` : '';
+  const demo = DEMO ? `<div class="demo">🧪 Modo demonstração — os dados ficam só neste navegador. Configure o Firebase no <b>config.js</b> para usar de verdade.</div>` : '';
   if (!S.user){ app.innerHTML = demo + header(false) + authView(); return; }
-  if (!S.me){ app.innerHTML = demo + header(false) + `<div class="card center"><h2>Quase lá…</h2><p class="lead">Seu perfil está sendo criado. Recarregue a página em alguns segundos.</p><button class="btn" data-a="logout">Sair</button></div>`; return; }
+  if (!S.me){ app.innerHTML = demo + header(false) + `<div class="card center"><h2>Ops! 🎄</h2><p class="lead">Não consegui carregar seus dados. Confira a internet e tente de novo.</p><div class="row" style="justify-content:center"><button class="btn green" data-a="retry">🔄 Tentar de novo</button><button class="btn ghost" data-a="logout">Sair</button></div></div>`; return; }
   const views = { sorteio:drawView, desejos:wishesView, familia:familyView, admin:adminView };
   app.innerHTML = demo + header(true) + (views[S.tab] || drawView)() + navView();
 }
@@ -519,9 +633,10 @@ document.addEventListener('click', async ev => {
     try { await api.removeUser(d.rm); toast(`${p.display_name} foi removido(a)`); } catch(e){ toast(ptError(e), true); } refresh(); return; }
   switch (d.a){
     case 'logout': await api.signOut(); S.user = null; S.me = null; S.tab = 'sorteio'; S.showFriend = false; render(); break;
+    case 'retry': location.reload(); break;
     case 'toggleFriend': S.showFriend = !S.showFriend; render(); break;
     case 'togglePairs': S.showPairs = !S.showPairs; render(); break;
-    case 'toggleOpen': try { await api.saveSettings({ draw_open: !S.settings.draw_open }); toast(S.settings.draw_open ? 'Sorteio fechado 🔒' : 'Sorteio liberado! 🎉'); } catch(e){ toast(ptError(e), true); } refresh(); break;
+    case 'toggleOpen': try { await api.setDrawOpen(!S.settings.draw_open); toast(S.settings.draw_open ? 'Sorteio fechado 🔒' : 'Sorteio liberado! 🎉'); } catch(e){ toast(ptError(e), true); } refresh(); break;
     case 'reset': if (!confirm('Tem certeza? TODO o sorteio será apagado e todos terão que sortear de novo.')) return;
       try { await api.resetDraw(); toast('Sorteio apagado. Pode recomeçar! ♻️'); } catch(e){ toast(ptError(e), true); } refresh(); break;
     case 'draw': doDraw(); break;
@@ -623,8 +738,7 @@ function loadScript(src){ return new Promise((res, rej) => { const s = document.
   try {
     if (DEMO) api = makeDemoApi();
     else {
-      await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-      api = makeSupabaseApi(window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY));
+      api = await makeFirebaseApi();
     }
     S.user = await api.session();
     if (S.user) await loadAll();

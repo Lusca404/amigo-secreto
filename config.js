@@ -1,11 +1,15 @@
 // ===============================================================
-//  🎄 CONFIGURAÇÃO — cole aqui os dados do seu projeto Supabase
-//  (Supabase > Project Settings > API)
-//
-//  Enquanto estiver vazio, o site roda em MODO DEMONSTRAÇÃO
-//  (dados ficam só no seu navegador, bom para testar).
+//  🎄 CONFIGURAÇÃO DO AMIGO SECRETO (Firebase)
+//  Estas chaves são públicas por natureza: quem protege os dados
+//  são as regras do Firestore (arquivo firestore.rules).
 // ===============================================================
 window.AMIGO_SECRETO_CONFIG = {
-  SUPABASE_URL: "https://gpnodohkcsgrrxbjeaup.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_AzUEiBO9GFaAK-NliOYIiA_lrFGBShS"   // chave pública (segura: o banco é protegido por RLS)
+  FIREBASE: {
+    apiKey: "AIzaSyDZW1X_YwL8dzEi-uV7n6fRP_GpHgQ7Jl4",
+    authDomain: "amigo-secreto-familia-51f22.firebaseapp.com",
+    projectId: "amigo-secreto-familia-51f22",
+    storageBucket: "amigo-secreto-familia-51f22.firebasestorage.app",
+    messagingSenderId: "797912608331",
+    appId: "1:797912608331:web:f7a44e86508d587fd327ce"
+  }
 };
