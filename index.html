@@ -867,12 +867,12 @@ function chatView(){
     return 'Seu Papai Noel ainda não está definido';
   };
   const pick = kind => {
-    const k = CHAT[kind], ok = !!S.chats[kind];
-    const status = !ok ? why(kind)
+    const k = CHAT[kind], ok = !!S.chats[kind], wait = !allDrawn();
+    const status = wait ? (ok && S.unread[kind] ? `${ic('mail')} Nova mensagem!` : `${ic('lock')} Libera quando todos sortearem (${done}/${total})`)
+      : !ok ? why(kind)
       : S.unread[kind] ? `${ic('mail')} Nova mensagem!`
-      : !allDrawn() ? `${ic('lock')} Libera quando todos sortearem (${done}/${total})`
       : 'Toque para conversar';
-    return `<button class="chatpick" data-openchat="${kind}" ${ok ? '' : 'disabled'}>${S.unread[kind] ? '<i class="dot"></i>' : ''}
+    return `<button class="chatpick" ${ok ? `data-openchat="${kind}"` : ''} ${ok || wait ? '' : 'disabled'}>${S.unread[kind] ? '<i class="dot"></i>' : ''}
       <span class="big ${k.bg}">${ic(k.icon)}</span><b>${k.name}</b><small><span class="censored">██████</span></small>
       <small>${status}</small></button>`;
   };
