@@ -22,8 +22,8 @@ body{
   background:radial-gradient(1200px 600px at 50% -10%, #2c4a9a 0%, var(--night2) 35%, var(--night) 75%) fixed;
   overflow-x:hidden;
 }
-#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
-#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 .hills{position:fixed;left:0;right:0;bottom:0;height:120px;z-index:0;pointer-events:none;
   background:
    radial-gradient(60% 120px at 20% 120%, #e9f1ff 60%, transparent 61%),
@@ -310,7 +310,6 @@ body.noscroll{overflow:hidden}
 </head>
 <body>
 <canvas id="snow"></canvas>
-<canvas id="confetti"></canvas>
 <div class="hills"></div>
 <div class="toast" id="toast"></div>
 <div class="app" id="app"><div class="loading">Carregando a magia do Natal...</div></div>
@@ -386,6 +385,7 @@ async function compressImage(file, maxSide, quality, maxChars){
     let q = quality, out = c.toDataURL('image/jpeg', q);
     while (out.length > maxChars && q > 0.35){ q -= 0.1; out = c.toDataURL('image/jpeg', q); }
     if (out.length > maxChars) throw new Error('Essa foto ficou grande demais. Tente outra.');
+    c.width = c.height = 0; // libera a memória da imagem (o iPhone tem limite de memória para telas de desenho)
     return out;
   } finally { URL.revokeObjectURL(url); }
 }
@@ -1116,7 +1116,11 @@ async function doDraw(){
 
 /* ---------- confete ---------- */
 function confetti(){
-  const c = $('#confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  // cria a tela do confete só durante a animação e remove no fim (no iPhone, uma tela parada por cima do app
+  // às vezes aparecia como um quadrado preto)
+  const old = $('#confetti'); if (old) old.remove();
+  const c = document.createElement('canvas'); c.id = 'confetti'; c.width = innerWidth; c.height = innerHeight;
+  document.body.appendChild(c); const x = c.getContext('2d');
   const colors = ['#e23b3b', '#1f9d55', '#ffc83d', '#ffffff', '#3d7bff'];
   const ps = Array.from({ length:160 }, () => ({ x:innerWidth / 2, y:innerHeight / 2.4, vx:(Math.random() - .5) * 16, vy:Math.random() * -16 - 4,
     w:Math.random() * 8 + 5, h:Math.random() * 5 + 4, r:Math.random() * 6, vr:(Math.random() - .5) * .4, c:colors[Math.floor(Math.random() * colors.length)] }));
@@ -1125,7 +1129,7 @@ function confetti(){
     x.clearRect(0, 0, c.width, c.height);
     for (const p of ps){ p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
       x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
-    if (++t < 160) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height);
+    if (++t < 160) requestAnimationFrame(f); else { c.width = c.height = 0; c.remove(); }
   })();
 }
 
