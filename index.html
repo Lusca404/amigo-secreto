@@ -652,7 +652,7 @@ const api = {
   },
   async sendMessage(kind, text){
     const chat = S.chats[kind]; if (!chat) throw new Error('Chat indisponível.');
-    if (kind === 'noel' && !allDrawn()) throw new Error('Você poderá falar com seu Papai Noel quando todos tiverem sorteado.');
+    if (!allDrawn()) throw new Error('Os chats liberam quando todos tiverem sorteado.');
     await st.set(`chats/${chat}/messages/${rid()}`, { role: kind === 'presente' ? 'santa' : 'gift', text, created_at:NOW });
   },
 };
@@ -853,11 +853,11 @@ const CHAT = {
 function chatView(){
   const done = S.profiles.filter(p => p.revealed).length, total = S.profiles.length;
   if (S.openChat && S.chats[S.openChat]){
-    const k = CHAT[S.openChat], locked = S.openChat === 'noel' && !allDrawn();
+    const k = CHAT[S.openChat], locked = !allDrawn();
     return `<div class="card chatbox"><div class="chathead"><button class="back" data-a="closeChat" aria-label="Voltar">${ic('chevron-left')}</button>
         <div class="tag ${k.bg}">${ic(k.icon)}</div><div><b>${k.name}</b><small>${k.who}</small></div></div>
       <div class="msgs" id="msgs">${msgsHTML()}</div>
-      ${locked ? `<div class="chatlock">${ic('lock')}<span>Você poderá mandar mensagens para o seu Papai Noel quando todos tiverem sorteado (${done} de ${total}).</span></div>`
+      ${locked ? `<div class="chatlock">${ic('lock')}<span>Você poderá mandar mensagens para o ${S.openChat === 'noel' ? 'seu Papai Noel' : 'seu Presente'} quando todos tiverem sorteado (${done} de ${total}).</span></div>`
         : `<form id="chatForm" class="chatbar"><input data-draft="chat" maxlength="1000" placeholder="Escreva uma mensagem…" value="${esc(S.draft.chat)}" autocomplete="off" enterkeyhint="send">
         <button class="btn green small" type="submit" title="Enviar" aria-label="Enviar">${ic('send')}</button></form>`}</div>`;
   }
@@ -870,7 +870,7 @@ function chatView(){
     const k = CHAT[kind], ok = !!S.chats[kind];
     const status = !ok ? why(kind)
       : S.unread[kind] ? `${ic('mail')} Nova mensagem!`
-      : kind === 'noel' && !allDrawn() ? `${ic('lock')} Libera quando todos sortearem (${done}/${total})`
+      : !allDrawn() ? `${ic('lock')} Libera quando todos sortearem (${done}/${total})`
       : 'Toque para conversar';
     return `<button class="chatpick" data-openchat="${kind}" ${ok ? '' : 'disabled'}>${S.unread[kind] ? '<i class="dot"></i>' : ''}
       <span class="big ${k.bg}">${ic(k.icon)}</span><b>${k.name}</b><small><span class="censored">██████</span></small>
