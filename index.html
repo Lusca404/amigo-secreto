@@ -225,7 +225,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--gold)}
 .wish .ico{color:var(--red);display:grid;place-items:center}
 .wish .ico .ic{width:26px;height:26px}
 .wish .t a{display:flex;align-items:center;gap:5px}
-.wish .t a .ic{width:14px;height:14px}
+.wish .t a .ic{width:14px;height:14px;flex:none}
+.wish .t a span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wish{min-width:0;max-width:100%}
 .wish button.x{display:grid;place-items:center}
 .wish button.x .ic{width:18px;height:18px}
 .person .nm small{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
@@ -952,7 +954,7 @@ function msgsHTML(){
 /* ---------- família ---------- */
 function wishItem(w, canDelete){
   const u = safeUrl(w.link);
-  return `<div class="wish"><div class="ico">${ic('gift')}</div><div class="t">${esc(w.title)}${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ic('link')} ${esc(u.replace(/^https?:\/\//, ''))}</a>` : ''}</div>
+  return `<div class="wish"><div class="ico">${ic('gift')}</div><div class="t">${esc(w.title)}${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ic('link')}<span>${esc(u.replace(/^https?:\/\//, ''))}</span></a>` : ''}</div>
     ${canDelete ? `<button class="x" data-del="${esc(w.id)}" title="Remover" aria-label="Remover">${ic('x')}</button>` : ''}</div>`;
 }
 function familyView(){
