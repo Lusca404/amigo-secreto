@@ -312,6 +312,9 @@ body.noscroll{overflow:hidden}
 .bubble{max-width:80%;padding:10px 14px;border-radius:18px;font-weight:700;white-space:pre-wrap;word-wrap:break-word}
 .bubble small{display:block;font-size:11px;font-weight:900;opacity:.7;margin-bottom:2px}
 .bubble.me{align-self:flex-end;background:var(--green);color:#fff;border-bottom-right-radius:6px}
+.bubble.me small{display:flex;align-items:center;gap:6px}
+.mdel{margin-left:auto;border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:3px 5px;cursor:pointer;display:grid;place-items:center}
+.mdel .ic{width:14px;height:14px}
 .bubble.them{align-self:flex-start;background:#eef1fb;border-bottom-left-radius:6px}
 .chat-empty{margin:auto;text-align:center;color:var(--muted);font-weight:800;padding:20px}
 .chatbar{display:flex;gap:8px;padding-top:10px;border-top:2px solid #eef1fb}
@@ -941,7 +944,9 @@ function msgsHTML(){
   if (S.msgs === null) return `<div class="chat-empty">Carregando…</div>`;
   const k = CHAT[S.openChat], mine = S.openChat === 'presente' ? 'santa' : 'gift';
   if (!S.msgs.length) return `<div class="chat-empty">Nenhuma mensagem ainda.<br><br><small>${k.tip}</small></div>`;
-  return S.msgs.map(m => `<div class="bubble ${m.role === mine ? 'me' : 'them'}"><small>${m.role === mine ? 'Você' : k.other} · ${timeAgo(m.created_at)}</small>${esc(m.text)}</div>`).join('');
+  return S.msgs.map(m => m.role === mine
+    ? `<div class="bubble me"><small>Você · ${timeAgo(m.created_at)}<button class="mdel" data-delmsg="${esc(m.id)}" title="Apagar mensagem" aria-label="Apagar mensagem">${ic('trash-2')}</button></small>${esc(m.text)}</div>`
+    : `<div class="bubble them"><small>${k.other} · ${timeAgo(m.created_at)}</small>${esc(m.text)}</div>`).join('');
 }
 
 /* ---------- família ---------- */
@@ -1042,7 +1047,7 @@ document.addEventListener('input', ev => {
 document.addEventListener('click', async ev => {
   const z = ev.target.closest('img[data-zoom]');
   if (z){ ev.preventDefault(); openLightbox(z.getAttribute('src')); return; }
-  const el = ev.target.closest('[data-a],[data-tab],[data-auth],[data-av],[data-pav],[data-del],[data-rm],[data-like],[data-delpost],[data-openchat],[data-delcm],[data-morecm],[data-cmfocus]');
+  const el = ev.target.closest('[data-a],[data-tab],[data-auth],[data-av],[data-pav],[data-del],[data-rm],[data-like],[data-delpost],[data-openchat],[data-delcm],[data-morecm],[data-cmfocus],[data-delmsg]');
   if (!el || el.disabled) return;
   const d = el.dataset;
   if (d.tab){ S.tab = d.tab; if (d.tab !== 'chat') S.openChat = null; render(); window.scrollTo({ top:0, behavior:'smooth' }); refresh(); return; }
@@ -1055,6 +1060,9 @@ document.addEventListener('click', async ev => {
     await busy(() => api.removeUser(d.rm), `${p.display_name} foi removido(a).`); refresh(); return; }
   if (d.like){ const p = S.posts.find(x => x.id === d.like); if (p) await busy(() => api.toggleLike(p)); return; }
   if (d.delpost){ if (!confirm('Apagar este post?')) return; await busy(() => api.deletePost(d.delpost), 'Post apagado.'); return; }
+  if (d.delmsg){ const ch = S.chats[S.openChat]; if (!ch) return;
+    if (!confirm('Apagar esta mensagem? Ela some para as duas pessoas, sem deixar aviso.')) return;
+    await busy(() => st.del(`chats/${ch}/messages/${d.delmsg}`), 'Mensagem apagada.'); return; }
   if (d.delcm){ if (!confirm('Apagar este comentário?')) return; await busy(() => st.del(`comments/${d.delcm}`), 'Comentário apagado.'); return; }
   if (d.morecm){ S.openCm[d.morecm] = true; renderFeedList(); return; }
   if (d.cmfocus){ const i = document.querySelector(`input[data-cdraft="${CSS.escape(d.cmfocus)}"]`); if (i){ i.scrollIntoView({ block:'center', behavior:'smooth' }); i.focus({ preventScroll:true }); } return; }
