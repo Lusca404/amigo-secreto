@@ -1,0 +1,193 @@
+rules_version = '2';
+// 🎄 Amigo Secreto da Família — regras de segurança do Firestore
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.email.lower() == 'divalmota@gmail.com'; }
+    function cfg() { return get(/databases/$(database)/documents/settings/main).data; }
+    function drawOpen() { return cfg().get('draw_open', false) == true; }
+
+    // chat em que eu sou o Papai Noel (quem tirou) ou o Presente (quem foi tirado)
+    function chatAsSanta(c) {
+      return exists(/databases/$(database)/documents/assignments/$(request.auth.uid))
+        && get(/databases/$(database)/documents/assignments/$(request.auth.uid)).data.get('chat', '') == c;
+    }
+    function chatAsGift(c) {
+      return exists(/databases/$(database)/documents/inbox/$(request.auth.uid))
+        && get(/databases/$(database)/documents/inbox/$(request.auth.uid)).data.get('chat', '') == c;
+    }
+    function validProfile(d) {
+      return d.display_name is string && d.display_name.size() > 0 && d.display_name.size() <= 40
+        && d.avatar is string && d.avatar.size() <= 16;
+    }
+
+    // Configurações do evento: todos leem, só a admin altera
+    match /settings/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Participantes
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['display_name', 'avatar', 'photo', 'revealed', 'created_at'])
+        && validProfile(request.resource.data)
+        && request.resource.data.get('photo', null) == null
+        && request.resource.data.revealed == false;
+      allow update: if isAdmin() || (
+        signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name', 'avatar', 'photo', 'revealed'])
+        && validProfile(request.resource.data)
+        // fotos de perfil desativadas: só dá para apagar a antiga, nunca colocar nova
+        && (request.resource.data.get('photo', null) == null
+            || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['photo']))
+        && (request.resource.data.revealed == resource.data.revealed || request.resource.data.revealed == true)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Sugestões: no máximo 3 por pessoa (documentos <uid>_0, <uid>_1, <uid>_2)
+    match /wishes/{wid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && wid in [request.auth.uid + '_0', request.auth.uid + '_1', request.auth.uid + '_2']
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+        && (request.resource.data.link == null
+            || (request.resource.data.link is string && request.resource.data.link.size() <= 500));
+      allow delete: if isAdmin() || (signedIn() && resource.data.user_id == request.auth.uid);
+    }
+
+    // Sorteio: cada pessoa só enxerga o PRÓPRIO amigo secreto; a admin organiza tudo
+    match /assignments/{giver} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == giver);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        signedIn() && request.auth.uid == giver && drawOpen()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revealed'])
+        && request.resource.data.revealed == true
+      );
+    }
+
+    // Caixa de entrada: diz a cada pessoa qual é o chat com o Papai Noel dela (sem revelar quem é)
+    match /inbox/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if isAdmin();
+    }
+
+    // Chat secreto: só as duas pontas do par leem e escrevem; nenhuma mensagem guarda quem enviou
+    match /chats/{c}/messages/{m} {
+      allow read: if signedIn() && (chatAsSanta(c) || chatAsGift(c));
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['role', 'text', 'created_at'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+        && request.resource.data.created_at == request.time
+        && ((request.resource.data.role == 'santa' && chatAsSanta(c))
+            || (request.resource.data.role == 'gift' && chatAsGift(c)));
+      // cada um só apaga as próprias mensagens (some de vez, sem aviso)
+      allow delete: if signedIn()
+        && ((resource.data.role == 'santa' && chatAsSanta(c))
+            || (resource.data.role == 'gift' && chatAsGift(c)));
+    }
+
+    // Feed da família
+    match /posts/{pid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'text', 'image', 'created_at', 'likes'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && (request.resource.data.image == null
+            || (request.resource.data.image is string && request.resource.data.image.size() <= 900000))
+        && (request.resource.data.text.size() > 0 || request.resource.data.image != null)
+        && request.resource.data.created_at == request.time
+        && request.resource.data.likes == {};
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && request.resource.data.likes.diff(resource.data.likes).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.likes.get(request.auth.uid, true) == true;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Comentários nos posts do feed
+    match /comments/{cid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['post', 'uid', 'text', 'created_at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.post is string
+        && exists(/databases/$(database)/documents/posts/$(request.resource.data.post))
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && request.resource.data.created_at == request.time;
+      // apaga: quem comentou, o dono do post ou a admin
+      allow delete: if isAdmin() || (signedIn() && (resource.data.uid == request.auth.uid
+        || (exists(/databases/$(database)/documents/posts/$(resource.data.post))
+            && get(/databases/$(database)/documents/posts/$(resource.data.post)).data.uid == request.auth.uid)));
+    }
+
+    // Melhores do Ano: perguntas (só o organizador cria) e contagem anônima de votos
+    function awardsOpen() { return cfg().get('awards_open', false) == true; }
+    function awardsReveal() { return cfg().get('awards_reveal', false) == true; }
+    function myAwardVote(q) { return /databases/$(database)/documents/awardVotes/$(q + '_' + request.auth.uid); }
+    match /awards/{q} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      // contagem por pessoa: só sobe de 1 em 1, junto com um voto novo de quem está votando
+      match /opts/{o} {
+        allow read: if isAdmin() || (signedIn() && awardsReveal());
+        allow create: if signedIn() && awardsOpen()
+          && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1
+          && !exists(myAwardVote(q)) && getAfter(myAwardVote(q)).data.choice == o;
+        allow update: if signedIn() && awardsOpen()
+          && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1
+          && !exists(myAwardVote(q)) && getAfter(myAwardVote(q)).data.choice == o;
+        allow delete: if isAdmin();
+      }
+    }
+    // voto de cada pessoa: um por pergunta, definitivo, e só a própria pessoa lê o seu
+    match /awardVotes/{vid} {
+      allow read: if signedIn() && vid.split('_')[1] == request.auth.uid;
+      allow create: if signedIn() && awardsOpen()
+        && request.resource.data.keys().hasOnly(['q', 'uid', 'choice', 'created_at'])
+        && request.resource.data.uid == request.auth.uid
+        && vid == request.resource.data.q + '_' + request.auth.uid
+        && request.resource.data.choice is string
+        && request.resource.data.choice != request.auth.uid
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.choice))
+        && exists(/databases/$(database)/documents/awards/$(request.resource.data.q))
+        && request.resource.data.created_at == request.time
+        && getAfter(/databases/$(database)/documents/awards/$(request.resource.data.q)/opts/$(request.resource.data.choice)).data.n
+           == (exists(/databases/$(database)/documents/awards/$(request.resource.data.q)/opts/$(request.resource.data.choice))
+               ? get(/databases/$(database)/documents/awards/$(request.resource.data.q)/opts/$(request.resource.data.choice)).data.n + 1 : 1);
+      allow delete: if isAdmin();
+    }
+
+    // Notificações: o endereço de cada aparelho (só o servidor lê)
+    match /tokens/{tok} {
+      allow read: if false;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'created_at', 'platform'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.platform is string && request.resource.data.platform.size() <= 10;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Preferências de notificação de cada pessoa
+    match /notify/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['posts', 'comments', 'chat', 'avisos']);
+    }
+
+    // Dados trazidos do sistema antigo, por e-mail (cada pessoa só lê/apaga o seu)
+    match /imports/{email} {
+      allow read, delete: if signedIn() && request.auth.token.email.lower() == email;
+      allow create, update: if isAdmin();
+    }
+  }
+}
