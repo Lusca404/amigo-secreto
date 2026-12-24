@@ -304,6 +304,23 @@ input:focus,textarea:focus,select:focus{border-color:var(--gold)}
 .rk .bar i{display:block;height:100%;background:var(--gold-d);border-radius:99px}
 .rk .n{font-weight:900;color:var(--muted);font-size:13px;flex:none}
 .rk .medal{width:26px;height:26px;flex:none;display:grid;place-items:center;color:var(--gold-d)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.tile{border:0;border-radius:18px;min-height:96px;padding:12px;color:#fff;font:400 20px 'Lilita One',cursive;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.25);cursor:pointer;line-height:1.1;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.tile .shape{width:28px;height:28px}
+.tile .ic{width:26px;height:26px}
+.tiles.done .tile{opacity:.35;cursor:default}
+.tiles.done .tile.picked{opacity:1;outline:4px solid #fff}
+.tiles.stage .tile{cursor:default;min-height:80px;font-size:22px}
+.stage-card{background:var(--card);border-radius:26px;padding:20px;box-shadow:0 8px 0 rgba(0,0,0,.2);margin-bottom:16px}
+.stage-top{display:flex;align-items:center;gap:8px;font-weight:900;color:var(--red-d)}
+.stage-top .grow{flex:1}
+.stage-q{font:400 clamp(26px,5vw,44px)/1.15 'Lilita One',cursive;color:var(--ink);text-align:center;margin:18px 0}
+.stage-sub{text-align:center;font-weight:700;color:var(--muted)}
+.stage-nav{display:flex;gap:10px;justify-content:space-between;margin-top:8px}
+.stage-nav .btn{flex:1}
+.btn.big{font-size:20px;padding:16px}
+.rk .dot{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none}
+.rk .dot .shape{width:15px;height:15px}
 .awcta{display:flex;align-items:center;gap:12px;cursor:pointer}
 .awcta .big{width:52px;height:52px;border-radius:16px;background:var(--gold);display:grid;place-items:center;color:var(--red-d);flex:none;box-shadow:0 4px 0 var(--gold-d)}
 .awcta .big .ic{width:30px;height:30px}
@@ -779,7 +796,10 @@ const markSeen = (c, list) => { const last = list[list.length - 1]; if (last) tr
 function syncListeners(){
   if (!S.user){ Object.keys(L).forEach(stopL); Object.keys(LM).forEach(k => delete LM[k]); return; }
   if (!L.settings) L.settings = st.listen('settings/main', {}, d => {
-    const before = S.settings.draw_open; S.settings = { ...SDEF, ...(d || {}) };
+    const before = S.settings.draw_open, awb = [S.settings.awards_current, S.settings.awards_open, S.settings.awards_reveal].join('|');
+    S.settings = { ...SDEF, ...(d || {}) };
+    if (awb !== [S.settings.awards_current, S.settings.awards_open, S.settings.awards_reveal].join('|') && S.user){
+      loadAwards().then(() => { watchStage(); if (S.tab === 'votacao' || S.tab === 'sorteio') render(); }).catch(() => {}); }
     if (S.settings.message === OLD_MSG) S.settings.message = SDEF.message;
     if (before !== S.settings.draw_open && !S.drawing && S.tab === 'sorteio') refresh();
   });
@@ -826,102 +846,156 @@ function avatarHTML(p, cls=''){
   const k = avKey(p?.avatar);
   return `<div class="av ${cls}" style="--avc:${AVC[k]}">${ic(k)}</div>`;
 }
-/* ---------- Melhores do Ano (votação anônima) ---------- */
-const AW = { list:[], mine:{}, tally:{}, pick:{}, loaded:false, showTally:false };
-const AW_TESTS = ['[Teste] Quem é o mais atrasado da família?', '[Teste] Quem é o rei ou a rainha da comilança?'];
+/* ---------- Melhores do Ano: votação ao vivo, estilo Kahoot ---------- */
+// Cada pergunta tem suas próprias indicações. O organizador mostra a pergunta na "tela do palco";
+// no celular de cada pessoa aparecem só as opções da pergunta atual. Voto anônimo, um por pergunta.
+const AW_SET = 'v2-2026';
+const AW_LIST = [["Quem mais viajou em 2026?", ["Lucas", "Aline", "Júlia", "Vitória", "Felipe", "Desiree"]], ["Quem mais militou em 2026?", ["Aline", "Rogério", "Gisele", "Lígia", "Cristiano", "Roberta"]], ["Quem foi a pessoa mais beata em 2026?", ["Ormezinda", "Gisele", "Desiree", "Amanda", "Aline"]], ["Quem mais acompanhou a vovó no supermercado em 2026?", ["Cristiano", "Gisele", "Aline", "Lígia", "Roberta"]], ["Quem mais fez obras em 2026?", ["Ormezinda", "Aline", "Lígia", "Cristiano", "Gisele"]], ["Quem mais leu livros em 2026?", ["Aline", "Daniel", "Ormezinda", "Amanda", "Elias"]], ["Quem mais ouviu as lamentações da família em 2026?", ["Ormezinda", "Aline", "Lígia", "Gisele", "Vitória"]], ["Quem foi o piadista da família em 2026?", ["Rogério", "Lucas", "Vitória", "Júlia"]], ["Quem foi o mais pão-duro da família em 2026?", ["André", "Vitória", "Ormezinda", "Rogério"]], ["Quem mais gostou de aparecer nas fotos em 2026?", ["Rogério", "Aline", "Gisele", "Lígia"]], ["Prêmio Sherlock Holmes: quem mais descobriu a vida dos outros em 2026?", ["Vitória", "Aline", "Ormezinda", "Sofia", "Júlia", "Roberta"]], ["Quem mais tirou fotos e não postou nenhuma em 2026?", ["Sofia", "Júlia", "Amanda", "Daniel", "Elias"]], ["Quem mais curtiu festa em 2026?", ["Roberta", "Fábio", "Lígia", "Júlia", "Sofia"]], ["Quem mais encostou no sofá e dormiu em 2026?", ["Gisele", "Aline", "Felipe", "Vitória", "Ormezinda", "Dona Ruth"]], ["Quem foi o advogado da carne em 2026?", ["Fábio", "Rogério", "Cristiano", "Lígia", "André"]], ["Qual namorado ou namorada mais participou das festas em 2026?", ["Felipe", "Luís", "Fernando", "Isa"]], ["Qual foi a notícia mais bombástica de 2026?", ["Noivado da Desiree", "Terreno da Lígia e do Cris em Salinas"]]];
+const AW_COLORS = ['#e23b3b', '#2f6fe0', '#f0a400', '#1f9d55', '#8b4fd6', '#e0569b'];
+const AW_SHAPES = ['triangle', 'diamond', 'circle', 'square', 'star', 'heart'];
+const AW = { list:[], mine:{}, tally:{}, loaded:false, showTally:false, stageShow:false, live:null };
+// no palco, a contagem de votos da pergunta atual atualiza sozinha
+function watchStage(){
+  const q = S.isAdmin && S.tab === 'votacao' ? S.settings.awards_current : '';
+  if (AW.live && AW.live.q === q) return;
+  if (AW.live){ try { AW.live.off(); } catch {} AW.live = null; }
+  if (!q) return;
+  AW.live = { q, off:st.listen(`awards/${q}/opts`, {}, list => { AW.tally[q] = Object.fromEntries(list.map(o => [o.id, o.n || 0])); if (S.tab === 'votacao') render(); }) };
+}
+const awCur = () => AW.list.find(q => q.id === S.settings.awards_current) || null;
 async function loadAwards(){
   const uid = S.user.uid, list = await st.list('awards', { order:'order' });
   AW.list = list;
   const mine = await Promise.all(list.map(q => st.get(`awardVotes/${q.id}_${uid}`).catch(() => null)));
-  AW.mine = Object.fromEntries(list.map((q, i) => [q.id, mine[i] && mine[i].choice]).filter(x => x[1]));
+  AW.mine = Object.fromEntries(list.map((q, i) => [q.id, mine[i] && mine[i].choice]).filter(x => x[1] != null));
   AW.tally = {};
   if (S.isAdmin || S.settings.awards_reveal){
     const t = await Promise.all(list.map(q => st.list(`awards/${q.id}/opts`).catch(() => [])));
-    list.forEach((q, i) => AW.tally[q.id] = t[i].filter(o => o.n > 0).sort((a, b) => b.n - a.n));
+    list.forEach((q, i) => AW.tally[q.id] = Object.fromEntries(t[i].map(o => [o.id, o.n || 0])));
   }
   AW.loaded = true;
 }
-async function seedAwards(){ // cria as 2 perguntas de teste uma única vez
-  if (S.settings.awards_seeded) return;
-  const ops = AW_TESTS.map((text, i) => ['set', `awards/${rid()}`, { text, order:i + 1, test:true, created_at:NOW }]);
-  ops.push(['set', 'settings/main', { awards_seeded:true }, true]);
-  await st.batch(ops); S.settings.awards_seeded = true;
+async function seedAwards(){ // troca as perguntas antigas pela lista oficial, uma única vez
+  if (S.settings.awards_set === AW_SET) return;
+  const old = await st.list('awards');
+  for (const q of old) await awardApi.clearVotes(q.id, q);
+  const ops = old.map(q => ['del', `awards/${q.id}`]);
+  AW_LIST.forEach(([text, options], i) => ops.push(['set', `awards/${rid()}`, { text, options, order:i + 1, test:false, created_at:NOW }]));
+  ops.push(['set', 'settings/main', { awards_set:AW_SET, awards_seeded:true, awards_open:false, awards_current:'', awards_reveal:false }, true]);
+  await st.batch(ops); Object.assign(S.settings, { awards_set:AW_SET, awards_open:false, awards_current:'', awards_reveal:false });
 }
 const awardApi = {
-  async vote(q, choice){
-    if (!S.settings.awards_open) throw new Error('A votação não está valendo agora.');
-    if (choice === S.user.uid) throw new Error('Não dá para votar em você mesmo.');
-    if (AW.mine[q]) throw new Error('Você já votou nesta pergunta.');
+  async vote(q, idx){
+    if (!S.settings.awards_open || S.settings.awards_current !== q) throw new Error('Esta pergunta não está valendo agora.');
+    if (AW.mine[q] != null) throw new Error('Você já votou nesta pergunta.');
+    const choice = String(idx);
     await st.batch([
       ['set', `awardVotes/${q}_${S.user.uid}`, { q, uid:S.user.uid, choice, created_at:NOW }],
       ['set', `awards/${q}/opts/${choice}`, { n:INC }, true]]);
-    AW.mine[q] = choice; delete AW.pick[q];
+    AW.mine[q] = choice;
   },
-  async add(text){
-    text = (text || '').trim().slice(0, 120); if (!text) throw new Error('Escreva a pergunta.');
+  async setCurrent(q){ await st.set('settings/main', { awards_open:!!q, awards_current:q || '' }, true); },
+  async add(text, opts){
+    text = (text || '').trim().slice(0, 140); if (!text) throw new Error('Escreva a pergunta.');
+    const options = String(opts || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 6);
+    if (options.length < 2) throw new Error('Coloque pelo menos 2 indicações, separadas por vírgula.');
     const order = Math.max(0, ...AW.list.map(q => q.order || 0)) + 1;
-    await st.set(`awards/${rid()}`, { text, order, test:false, created_at:NOW });
+    await st.set(`awards/${rid()}`, { text, options, order, test:false, created_at:NOW });
   },
-  async clearVotes(q){ // apaga os votos de uma pergunta (para testes)
-    const ops = [];
-    for (const p of S.profiles){ ops.push(['del', `awards/${q}/opts/${p.id}`]); ops.push(['del', `awardVotes/${q}_${p.id}`]); }
+  async clearVotes(q, qq){ // apaga os votos de uma pergunta
+    const n = ((qq || AW.list.find(x => x.id === q) || {}).options || []).length || 6, ops = [];
+    for (let k = 0; k < Math.max(n, 6); k++) ops.push(['del', `awards/${q}/opts/${k}`]);
+    for (const p of S.profiles) ops.push(['del', `awardVotes/${q}_${p.id}`]);
     await st.batch(ops);
   },
-  async remove(q){ await this.clearVotes(q); await st.del(`awards/${q}`); }
+  async remove(q){ await this.clearVotes(q); await st.del(`awards/${q}`); if (S.settings.awards_current === q) await this.setCurrent(''); }
 };
-function rankHTML(q, showNumbers){
-  const t = AW.tally[q.id] || [], total = t.reduce((a, o) => a + o.n, 0), top = t.length ? t[0].n : 0;
-  if (!t.length) return `<p class="hint">Nenhum voto ainda.</p>`;
-  return `<div class="rank">${t.map((o, i) => { const p = S.byId[o.id] || { display_name:'Alguém que saiu', avatar:'tree-pine' }, win = o.n === top;
-    return `<div class="rk ${win ? 'win' : ''}"><span class="medal">${win ? ic('trophy') : `${i + 1}º`}</span>${avatarHTML(p, 'sm')}
-      <div style="flex:1;min-width:0"><div class="nm">${esc(p.display_name)}</div><div class="bar"><i style="width:${Math.round(o.n / top * 100)}%"></i></div></div>
-      ${showNumbers ? `<span class="n">${o.n} ${o.n === 1 ? 'voto' : 'votos'}</span>` : ''}</div>`; }).join('')}
+const awTotal = q => Object.values(AW.tally[q.id] || {}).reduce((a, n) => a + n, 0);
+function shapeSVG(i){
+  const sh = AW_SHAPES[i % 6], f = 'fill="#fff"';
+  return `<svg class="shape" viewBox="0 0 24 24" aria-hidden="true">${{
+    triangle:`<path ${f} d="M12 3 22 20H2z"/>`, diamond:`<path ${f} d="M12 2 22 12 12 22 2 12z"/>`,
+    circle:`<circle ${f} cx="12" cy="12" r="10"/>`, square:`<rect ${f} x="3" y="3" width="18" height="18" rx="2"/>`,
+    star:`<path ${f} d="m12 2 3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/>`,
+    heart:`<path ${f} d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/>` }[sh]}</svg>`;
+}
+function rankHTML(q){
+  const t = AW.tally[q.id] || {}, rows = (q.options || []).map((name, i) => ({ name, i, n:t[i] || 0 })).sort((a, b) => b.n - a.n);
+  const top = rows.length ? rows[0].n : 0, total = rows.reduce((a, r) => a + r.n, 0);
+  if (!total) return `<p class="hint">Nenhum voto ainda.</p>`;
+  return `<div class="rank">${rows.map((r, k) => { const win = r.n === top;
+    return `<div class="rk ${win ? 'win' : ''}"><span class="medal">${win ? ic('trophy') : `${k + 1}º`}</span>
+      <span class="dot" style="background:${AW_COLORS[r.i % 6]}">${shapeSVG(r.i)}</span>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(r.name)}</div><div class="bar"><i style="width:${top ? Math.round(r.n / top * 100) : 0}%"></i></div></div>
+      <span class="n">${r.n} ${r.n === 1 ? 'voto' : 'votos'}</span></div>`; }).join('')}
     <p class="hint">${total} ${total === 1 ? 'voto' : 'votos'} no total</p></div>`;
 }
+// tela de cada participante: só as opções da pergunta atual
 function awardsView(){
-  const st_ = S.settings, open = st_.awards_open, rev = st_.awards_reveal;
-  const head = `<div class="card center"><h2 style="justify-content:center">${ic('trophy')} Melhores do Ano</h2>
-    <span class="pill ${rev ? 'green' : open ? 'green' : 'red'}">${rev ? ic('party-popper') + ' Resultado revelado!' : open ? ic('vote') + ' Votação valendo!' : ic('hourglass') + ' Aguardando o organizador'}</span>
-    <p class="lead mt">${rev ? 'Os mais votados de cada categoria.' : open ? 'Escolha uma pessoa em cada pergunta. O voto é <b>anônimo</b> e não dá para mudar depois. O resultado sai só no Ano Novo!' : 'A votação começa quando o organizador apertar <b>Valendo!</b>'}</p></div>`;
-  if (!AW.loaded) return head + `<div class="card center"><p class="lead">Carregando…</p></div>`;
-  if (!AW.list.length) return head + `<div class="card center"><p class="lead">Ainda não tem perguntas.</p></div>`;
-  if (rev) return head + `<div class="card">${AW.list.map(q => `<div class="awq"><h3>${esc(q.text)}</h3>${rankHTML(q, true)}</div>`).join('')}</div>`;
-  if (!open) return head + `<div class="card"><h2>${ic('list')} Perguntas</h2>${AW.list.map(q => `<div class="awq"><h3>${esc(q.text)}</h3></div>`).join('')}</div>`;
-  const done = AW.list.filter(q => AW.mine[q.id]).length;
-  return head + `<div class="card"><div class="row" style="justify-content:space-between"><h2>${ic('vote')} Seus votos</h2><span class="pill">${done}/${AW.list.length}</span></div>
-    ${AW.list.map(q => {
-      const mine = AW.mine[q.id];
-      if (mine){ const p = S.byId[mine] || { display_name:'Alguém', avatar:'tree-pine' };
-        return `<div class="awq"><h3>${esc(q.text)}</h3><div class="myvote">${ic('circle-check')} Seu voto: ${avatarHTML(p, 'sm')} ${esc(p.display_name)}</div></div>`; }
-      const pick = AW.pick[q.id];
-      return `<div class="awq"><h3>${esc(q.text)}</h3><div class="people">${S.profiles.filter(p => p.id !== S.user.uid).map(p =>
-        `<button class="person ${pick === p.id ? 'on' : ''}" data-awpick="${esc(q.id)}|${esc(p.id)}">${avatarHTML(p, 'sm')}<span>${esc(p.display_name)}</span></button>`).join('')}</div>
-        <button class="btn green block mt" data-awvote="${esc(q.id)}" ${pick ? '' : 'disabled'}>${ic('vote')} ${pick ? `Votar em ${esc(S.byId[pick]?.display_name || '')}` : 'Escolha alguém'}</button></div>`;
-    }).join('')}</div>`;
+  const st_ = S.settings, q = awCur();
+  if (S.isAdmin && !st_.awards_reveal) return stageView();
+  const head = t => `<div class="card center"><h2 style="justify-content:center">${ic('trophy')} Melhores do Ano</h2>${t}</div>`;
+  if (!AW.loaded) return head(`<p class="lead">Carregando…</p>`);
+  if (st_.awards_reveal) return head(`<span class="pill green">${ic('party-popper')} Resultado revelado!</span>`) +
+    `<div class="card">${AW.list.map((x, i) => `<div class="awq"><div class="meta"><span class="pill">${i + 1}/${AW.list.length}</span></div><h3>${esc(x.text)}</h3>${rankHTML(x)}</div>`).join('')}</div>`;
+  if (!st_.awards_open || !q) return head(`<span class="pill red">${ic('hourglass')} Aguardando o organizador</span>
+    <p class="lead mt">Fique de olho na tela do organizador! Quando ele começar, as opções aparecem aqui.</p>`);
+  const n = AW.list.indexOf(q) + 1, mine = AW.mine[q.id];
+  const top = `<div class="card center"><span class="pill green">${ic('vote')} Pergunta ${n} de ${AW.list.length}</span>
+    <p class="lead mt" style="margin-bottom:0">${mine != null ? 'Voto registrado! Aguarde a próxima pergunta.' : 'Olhe a pergunta na tela do organizador e toque na sua resposta.'}</p></div>`;
+  return top + `<div class="tiles ${mine != null ? 'done' : ''}">${(q.options || []).map((o, i) =>
+    `<button class="tile ${mine != null && String(i) === String(mine) ? 'picked' : ''}" style="background:${AW_COLORS[i % 6]}" data-awvote="${esc(q.id)}|${i}" ${mine != null ? 'disabled' : ''}>
+      ${shapeSVG(i)}<span>${esc(o)}</span>${mine != null && String(i) === String(mine) ? ic('circle-check') : ''}</button>`).join('')}</div>
+    <p class="hint center" style="color:#fff">O voto é anônimo e não dá para mudar depois.</p>`;
+}
+// tela do palco (só o organizador): a pergunta grande, as opções e quantos já votaram
+function stageView(){
+  const st_ = S.settings, q = awCur(), list = AW.list;
+  if (!AW.loaded) return `<div class="card center"><p class="lead">Carregando…</p></div>`;
+  if (!q){
+    return `<div class="stage-card"><div class="stage-top">${ic('trophy')} Melhores do Ano 2026</div>
+      <h1 class="stage-q">${list.length} perguntas prontas</h1>
+      <p class="stage-sub">Quando apertar <b>Começar</b>, a primeira pergunta aparece aqui e o celular de cada pessoa mostra só as opções.</p>
+      <button class="btn green block big" data-awgo="${esc(list[0]?.id || '')}" ${list.length ? '' : 'disabled'}>${ic('vote')} Começar — Valendo!</button>
+      <button class="btn ghost block mt" data-tab="admin">${ic('crown')} Voltar ao painel</button></div>`;
+  }
+  const i = list.indexOf(q), total = awTotal(q), voters = S.profiles.length;
+  return `<div class="stage-card"><div class="stage-top">${ic('trophy')} Pergunta ${i + 1} de ${list.length}<span class="grow"></span><span class="pill green">${total}/${voters} votaram</span></div>
+    <h1 class="stage-q">${esc(q.text)}</h1>
+    <div class="tiles stage">${(q.options || []).map((o, k) => `<div class="tile" style="background:${AW_COLORS[k % 6]}">${shapeSVG(k)}<span>${esc(o)}</span></div>`).join('')}</div>
+    ${AW.stageShow ? `<div class="mt">${rankHTML(q)}</div>` : ''}
+    <div class="stage-nav">
+      <button class="btn ghost" data-awgo="${esc(list[i - 1]?.id || '')}" ${i > 0 ? '' : 'disabled'}>${ic('chevron-left')} Anterior</button>
+      ${i < list.length - 1 ? `<button class="btn green" data-awgo="${esc(list[i + 1].id)}">Próxima ${ic('chevron-right')}</button>`
+        : `<button class="btn gold" data-awgo="">${ic('circle-check')} Encerrar votação</button>`}
+    </div>
+    <button class="btn ghost block mt small" data-a="awStageShow">${AW.stageShow ? ic('eye-off') + ' Esconder contagem' : ic('eye') + ' Espiar contagem (só você)'}</button></div>`;
 }
 function awardsCta(){
-  if (!S.settings.awards_open && !S.settings.awards_reveal) return '';
-  const pend = S.settings.awards_reveal ? 0 : AW.list.filter(q => !AW.mine[q.id]).length;
+  const st_ = S.settings;
+  if (!(st_.awards_open && st_.awards_current) && !st_.awards_reveal) return '';
   return `<div class="card"><div class="awcta" data-tab="votacao"><div class="big">${ic('trophy')}</div>
-    <div style="flex:1"><b style="font:400 20px 'Lilita One',cursive">Melhores do Ano</b><div class="hint" style="margin:2px 0 0">${S.settings.awards_reveal ? 'O resultado saiu! Toque para ver.' : AW.loaded && !pend ? 'Você já votou em tudo. Obrigado!' : 'A votação está valendo! Toque para votar.'}</div></div>${ic('chevron-right')}</div></div>`;
+    <div style="flex:1"><b style="font:400 20px 'Lilita One',cursive">Melhores do Ano</b><div class="hint" style="margin:2px 0 0">${st_.awards_reveal ? 'O resultado saiu! Toque para ver.' : 'A votação está valendo! Toque para votar.'}</div></div>${ic('chevron-right')}</div></div>`;
 }
 function awardsAdminCard(){
-  const st_ = S.settings, total = q => (AW.tally[q.id] || []).reduce((a, o) => a + o.n, 0);
+  const st_ = S.settings, q = awCur();
   return `<div class="card"><h2>${ic('trophy')} Melhores do Ano</h2>
-    <p class="lead">Votação anônima: ninguém vê no site em quem cada um votou, nem você. Você vê só a contagem.</p>
-    <div class="switch"><button class="tg ${st_.awards_open ? 'on' : ''}" data-a="awOpen" aria-label="Valendo"></button>
-      <div><b>${st_.awards_open ? 'VALENDO!' : 'Votação FECHADA'}</b><div class="hint" style="margin:0">${st_.awards_open ? 'A família já pode votar.' : 'Aperte para começar a votação.'}</div></div></div>
+    <p class="lead">Votação ao vivo: você mostra a pergunta na <b>tela do palco</b> (pode espelhar na TV) e cada um vota pelo celular. Ninguém vê em quem cada pessoa votou, nem você.</p>
+    <button class="btn green block big" data-tab="votacao">${ic('vote')} Abrir tela do palco</button>
+    <p class="hint center">${st_.awards_open && q ? `Valendo agora: pergunta ${AW.list.indexOf(q) + 1} de ${AW.list.length}` : 'Votação parada.'}</p>
     <div class="switch mt"><button class="tg ${st_.awards_reveal ? 'on' : ''}" data-a="awReveal" aria-label="Revelar resultado"></button>
-      <div><b>${st_.awards_reveal ? 'Resultado REVELADO' : 'Resultado escondido'}</b><div class="hint" style="margin:0">${st_.awards_reveal ? 'Todo mundo está vendo o resultado.' : 'Revele no Ano Novo, depois de conferir a apuração.'}</div></div></div>
-    <form id="awAddForm" class="mt"><label>Nova pergunta</label><input name="text" maxlength="120" required placeholder="Ex.: Quem foi a pessoa mais engraçada do ano?">
-      <button class="btn green block mt" type="submit">${ic('plus')} Adicionar pergunta</button></form>
+      <div><b>${st_.awards_reveal ? 'Resultado REVELADO' : 'Resultado escondido'}</b><div class="hint" style="margin:0">${st_.awards_reveal ? 'Todo mundo está vendo o ranking.' : 'Revele no Ano Novo, depois de conferir a apuração.'}</div></div></div>
     <div class="row mt" style="justify-content:space-between"><h3 style="font:400 20px 'Lilita One',cursive">Perguntas (${AW.list.length})</h3>
       <button class="btn ${AW.showTally ? 'ghost' : 'gold'} small" data-a="awTally">${AW.showTally ? ic('eye-off') + ' Esconder apuração' : ic('eye') + ' Ver apuração'}</button></div>
-    ${AW.list.map(q => `<div class="awq"><div class="meta">${q.test ? '<span class="pill">Teste</span>' : ''}<span class="pill">${total(q)} ${total(q) === 1 ? 'voto' : 'votos'}</span></div><h3>${esc(q.text)}</h3>
-      ${AW.showTally ? rankHTML(q, true) : ''}
-      <div class="row mt"><button class="btn ghost small" data-awedit="${esc(q.id)}">${ic('pencil')} Editar</button>
-        <button class="btn ghost small" data-awclear="${esc(q.id)}">${ic('refresh-cw')} Zerar votos</button>
-        <button class="btn small" data-awdel="${esc(q.id)}">${ic('trash-2')} Apagar</button></div></div>`).join('') || '<p class="hint">Nenhuma pergunta ainda.</p>'}
+    ${AW.list.map((x, i) => `<div class="awq"><div class="meta"><span class="pill">${i + 1}</span><span class="pill">${awTotal(x)} ${awTotal(x) === 1 ? 'voto' : 'votos'}</span>${st_.awards_current === x.id && st_.awards_open ? `<span class="pill green">Valendo</span>` : ''}</div>
+      <h3>${esc(x.text)}</h3><p class="hint" style="margin:2px 0 0">${(x.options || []).map(esc).join(' · ')}</p>
+      ${AW.showTally ? rankHTML(x) : ''}
+      <div class="row mt"><button class="btn ghost small" data-awedit="${esc(x.id)}">${ic('pencil')} Editar</button>
+        <button class="btn ghost small" data-awclear="${esc(x.id)}">${ic('refresh-cw')} Zerar votos</button>
+        <button class="btn small" data-awdel="${esc(x.id)}">${ic('trash-2')} Apagar</button></div></div>`).join('') || '<p class="hint">Nenhuma pergunta ainda.</p>'}
+    <form id="awAddForm" class="mt"><label>Nova pergunta</label><input name="text" maxlength="140" required placeholder="Ex.: Quem mais dançou em 2026?">
+      <label>Indicações (separadas por vírgula, até 6)</label><input name="opts" maxlength="300" required placeholder="Ex.: Aline, Lucas, Júlia">
+      <button class="btn green block mt" type="submit">${ic('plus')} Adicionar pergunta</button></form>
   </div>`;
 }
 
@@ -1275,18 +1349,21 @@ document.addEventListener('input', ev => {
 document.addEventListener('click', async ev => {
   const z = ev.target.closest('img[data-zoom]');
   if (z){ ev.preventDefault(); openLightbox(z.getAttribute('src')); return; }
-  const el = ev.target.closest('[data-a],[data-tab],[data-auth],[data-av],[data-pav],[data-del],[data-rm],[data-like],[data-delpost],[data-openchat],[data-delcm],[data-morecm],[data-cmfocus],[data-delmsg],[data-npref],[data-awpick],[data-awvote],[data-awedit],[data-awclear],[data-awdel]');
+  const el = ev.target.closest('[data-a],[data-tab],[data-auth],[data-av],[data-pav],[data-del],[data-rm],[data-like],[data-delpost],[data-openchat],[data-delcm],[data-morecm],[data-cmfocus],[data-delmsg],[data-npref],[data-awgo],[data-awvote],[data-awedit],[data-awclear],[data-awdel]');
   if (!el || el.disabled) return;
   const d = el.dataset;
-  if (d.tab){ S.tab = d.tab; if (d.tab !== 'chat') S.openChat = null; render(); window.scrollTo({ top:0, behavior:'smooth' }); refresh(); if (d.tab === 'perfil') updatePush(); return; }
+  if (d.tab){ S.tab = d.tab; if (d.tab !== 'chat') S.openChat = null; render(); window.scrollTo({ top:0, behavior:'smooth' }); refresh(); if (d.tab === 'perfil') updatePush(); watchStage(); return; }
   if (d.npref){ const k = d.npref, v = N.prefs[k] === false; N.prefs[k] = v; el.classList.toggle('on', v);
     try { await st.set(`notify/${S.user.uid}`, { [k]:v }, true); } catch (e){ N.prefs[k] = !v; el.classList.toggle('on', !v); toast(ptError(e), true); } return; }
-  if (d.awpick){ const [q, u] = d.awpick.split('|'); AW.pick[q] = AW.pick[q] === u ? undefined : u; render(); return; }
-  if (d.awvote){ const q = d.awvote, u = AW.pick[q], qq = AW.list.find(x => x.id === q); if (!u) return;
-    if (!confirm(`Votar em ${S.byId[u]?.display_name} para "${qq?.text}"?\n\nO voto é anônimo e não dá para mudar depois.`)) return;
-    await busy(() => awardApi.vote(q, u), 'Voto registrado!'); render(); return; }
-  if (d.awedit){ const q = AW.list.find(x => x.id === d.awedit); const t = prompt('Editar pergunta:', q?.text || ''); if (t == null || !t.trim()) return;
-    await busy(() => st.set(`awards/${d.awedit}`, { text:t.trim().slice(0, 120), test:false }, true), 'Pergunta atualizada.'); await refresh(); return; }
+  if (d.awvote){ const [q, k] = d.awvote.split('|'), qq = AW.list.find(x => x.id === q); if (!qq) return;
+    if (!confirm(`Confirmar voto em ${qq.options[k]}?\n\nO voto é anônimo e não dá para mudar depois.`)) return;
+    await busy(() => awardApi.vote(q, k), 'Voto registrado!'); render(); return; }
+  if (d.awgo !== undefined){ const q = d.awgo; if (!q && S.settings.awards_current && !confirm('Encerrar a votação agora?')) return;
+    AW.stageShow = false; await busy(() => awardApi.setCurrent(q), q ? '' : 'Votação encerrada.'); S.settings.awards_current = q; S.settings.awards_open = !!q; watchStage(); render(); return; }
+  if (d.awedit){ const q = AW.list.find(x => x.id === d.awedit); const t = prompt('Pergunta:', q?.text || ''); if (t == null || !t.trim()) return;
+    const o = prompt('Indicações (separadas por vírgula, até 6):', (q?.options || []).join(', ')); if (o == null) return;
+    const options = o.split(',').map(x => x.trim()).filter(Boolean).slice(0, 6); if (options.length < 2){ toast('Coloque pelo menos 2 indicações.', true); return; }
+    await busy(() => st.set(`awards/${d.awedit}`, { text:t.trim().slice(0, 140), options }, true), 'Pergunta atualizada.'); await refresh(); return; }
   if (d.awclear){ if (!confirm('Zerar todos os votos desta pergunta? Quem já votou poderá votar de novo.')) return;
     await busy(() => awardApi.clearVotes(d.awclear), 'Votos zerados.'); await refresh(); return; }
   if (d.awdel){ if (!confirm('Apagar esta pergunta e todos os votos dela?')) return;
@@ -1312,7 +1389,7 @@ document.addEventListener('click', async ev => {
     case 'retry': location.reload(); break;
     case 'pushOn': await busy(pushEnable, 'Notificações ativadas!'); await updatePush(); break;
     case 'pushOff': await busy(pushDisable, 'Notificações desativadas neste aparelho.'); await updatePush(); break;
-    case 'awOpen': await busy(() => st.set('settings/main', { awards_open:!S.settings.awards_open }, true), S.settings.awards_open ? 'Votação fechada.' : 'Valendo! A votação começou.'); await refresh(); break;
+    case 'awStageShow': AW.stageShow = !AW.stageShow; render(); break;
     case 'awReveal': if (!S.settings.awards_reveal && !confirm('Revelar o resultado para todo mundo agora?')) break;
       await busy(() => st.set('settings/main', { awards_reveal:!S.settings.awards_reveal }, true), S.settings.awards_reveal ? 'Resultado escondido de novo.' : 'Resultado revelado!'); await refresh(); break;
     case 'awTally': AW.showTally = !AW.showTally; render(); break;
@@ -1385,7 +1462,7 @@ document.addEventListener('submit', async ev => {
       catch (e){ if (/wrong-password|invalid-credential/.test(e.code || e.message)) throw new Error('A senha atual não confere.'); throw e; }
       f.reset(); toast('Senha trocada!'); return;
     }
-    if (f.id === 'awAddForm'){ await awardApi.add(new FormData(f).get('text')); toast('Pergunta adicionada!'); await refresh(); return; }
+    if (f.id === 'awAddForm'){ await awardApi.add(fd.get('text'), fd.get('opts')); toast('Pergunta adicionada!'); await refresh(); return; }
     if (f.id === 'settingsForm'){ await st.set('settings/main', Object.fromEntries(['event_title', 'event_date', 'budget', 'message'].map(k => [k, fd.get(k)])), true); toast('Informações salvas!'); await refresh(); return; }
   } catch (e){
     const m = $('#authMsg'); if (f.id === 'authForm' && m){ m.textContent = ptError(e); m.className = 'msg err show'; } else toast(ptError(e), true);

@@ -22,7 +22,7 @@ service cloud.firestore {
         && d.avatar is string && d.avatar.size() <= 16;
     }
 
-    // Configurações do evento: todos leem, só a admin altera
+    // Configurações do evento: todos leem, só o organizador altera
     match /settings/{doc} {
       allow read: if signedIn();
       allow write: if isAdmin();
@@ -61,7 +61,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.user_id == request.auth.uid);
     }
 
-    // Sorteio: cada pessoa só enxerga o PRÓPRIO amigo secreto; a admin organiza tudo
+    // Sorteio: cada pessoa só enxerga o PRÓPRIO amigo secreto; o organizador organiza tudo
     match /assignments/{giver} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == giver);
       allow create, delete: if isAdmin();
@@ -124,26 +124,27 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
         && request.resource.data.created_at == request.time;
-      // apaga: quem comentou, o dono do post ou a admin
+      // apaga: quem comentou, o dono do post ou o organizador
       allow delete: if isAdmin() || (signedIn() && (resource.data.uid == request.auth.uid
         || (exists(/databases/$(database)/documents/posts/$(resource.data.post))
             && get(/databases/$(database)/documents/posts/$(resource.data.post)).data.uid == request.auth.uid)));
     }
 
-    // Melhores do Ano: perguntas (só o organizador cria) e contagem anônima de votos
+    // Melhores do Ano (ao vivo): perguntas com indicações próprias; só a pergunta atual recebe votos
     function awardsOpen() { return cfg().get('awards_open', false) == true; }
     function awardsReveal() { return cfg().get('awards_reveal', false) == true; }
+    function awardLive(q) { return awardsOpen() && cfg().get('awards_current', '') == q; }
     function myAwardVote(q) { return /databases/$(database)/documents/awardVotes/$(q + '_' + request.auth.uid); }
     match /awards/{q} {
       allow read: if signedIn();
       allow write: if isAdmin();
-      // contagem por pessoa: só sobe de 1 em 1, junto com um voto novo de quem está votando
+      // contagem por opção: só sobe de 1 em 1, junto com um voto novo de quem está votando
       match /opts/{o} {
         allow read: if isAdmin() || (signedIn() && awardsReveal());
-        allow create: if signedIn() && awardsOpen()
+        allow create: if signedIn() && awardLive(q)
           && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1
           && !exists(myAwardVote(q)) && getAfter(myAwardVote(q)).data.choice == o;
-        allow update: if signedIn() && awardsOpen()
+        allow update: if signedIn() && awardLive(q)
           && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1
           && !exists(myAwardVote(q)) && getAfter(myAwardVote(q)).data.choice == o;
         allow delete: if isAdmin();
@@ -152,14 +153,14 @@ service cloud.firestore {
     // voto de cada pessoa: um por pergunta, definitivo, e só a própria pessoa lê o seu
     match /awardVotes/{vid} {
       allow read: if signedIn() && vid.split('_')[1] == request.auth.uid;
-      allow create: if signedIn() && awardsOpen()
+      allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['q', 'uid', 'choice', 'created_at'])
         && request.resource.data.uid == request.auth.uid
         && vid == request.resource.data.q + '_' + request.auth.uid
+        && awardLive(request.resource.data.q)
         && request.resource.data.choice is string
-        && request.resource.data.choice != request.auth.uid
-        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.choice))
-        && exists(/databases/$(database)/documents/awards/$(request.resource.data.q))
+        && request.resource.data.choice.matches('^[0-9]$')
+        && int(request.resource.data.choice) < get(/databases/$(database)/documents/awards/$(request.resource.data.q)).data.options.size()
         && request.resource.data.created_at == request.time
         && getAfter(/databases/$(database)/documents/awards/$(request.resource.data.q)/opts/$(request.resource.data.choice)).data.n
            == (exists(/databases/$(database)/documents/awards/$(request.resource.data.q)/opts/$(request.resource.data.choice))
