@@ -309,6 +309,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--gold)}
 .tile .shape{width:28px;height:28px}
 .tile .ic{width:26px;height:26px}
 .tiles.vote{margin-top:4px}
+.tiles.vote.many .tile{min-height:62px;font-size:18px;flex-direction:row;justify-content:flex-start;padding:10px 12px;text-align:left}
+.tiles.vote.many .tile .shape{width:20px;height:20px;flex:none}
+.tv-slide:has(.tv-tiles.many) .tv-q{font-size:clamp(26px,3.8vw,64px)}
+.tv-slide:has(.tv-tiles.many){gap:clamp(10px,2vh,24px)}
+.tv-tiles.many{grid-template-columns:repeat(4,1fr);gap:clamp(8px,1vw,16px)}
+.tv-tiles.many .tv-tile{min-height:clamp(44px,8vh,100px);font-size:clamp(16px,1.9vw,34px);padding:8px 14px}
+.tv-tiles.many .tv-tile .shape{width:clamp(18px,1.8vw,32px);height:clamp(18px,1.8vw,32px)}
 .tiles.vote .tile{min-height:clamp(110px,19vh,230px);font-size:24px;transition:transform .15s,opacity .15s}
 .tiles.vote .tile:active{transform:scale(.96)}
 .tiles.vote.has .tile{opacity:.45}
@@ -737,6 +744,7 @@ async function adminSync(){
   const s = await st.get('settings/main');
   if (!s){ await st.set('settings/main', SDEF); S.settings = { ...SDEF }; try { await seedAwards(); } catch {} return; }
   if (s.awards_set !== AW_SET){ S.settings = { ...SDEF, ...s }; try { await seedAwards(); } catch (e){ console.error('seedAwards', e); toast('Não consegui carregar as perguntas: ' + ptError(e), true); } }
+  if (!s.awards_finale){ try { await addFinale(); } catch (e){ console.error('finale', e); } }
   if (s.message === OLD_MSG) await st.set('settings/main', { message:SDEF.message }, true);
   if (s.draw_open){ const n = await fillDraw(); if (n) toast(`${n} participante(s) novo(s) incluído(s) no sorteio.`); }
   await ensureChats();
@@ -947,8 +955,17 @@ async function seedAwards(){ // troca as perguntas antigas pela lista oficial, u
   for (const q of old) await awardApi.clearVotes(q.id, q);
   const ops = old.map(q => ['del', `awards/${q.id}`]);
   AW_LIST.forEach(([text, options], i) => ops.push(['set', `awards/${rid()}`, { text, options, order:i + 1, test:false, created_at:NOW }]));
-  ops.push(['set', 'settings/main', { awards_set:AW_SET, awards_seeded:true, awards_open:false, awards_current:'', awards_reveal:false }, true]);
+  ops.push(['set', 'settings/main', { awards_set:AW_SET, awards_seeded:true, awards_open:false, awards_current:'', awards_reveal:false, awards_finale:false }, true]);
   await st.batch(ops); Object.assign(S.settings, { awards_set:AW_SET, awards_open:false, awards_current:'', awards_reveal:false });
+}
+async function addFinale(){ // pergunta final: todos do sorteio concorrem
+  const [list, profs] = await Promise.all([st.list('awards'), st.list('profiles')]);
+  const cap = t => { t = String(t || '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const options = profs.map(p => cap(p.display_name)).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR')).slice(0, 40);
+  const order = Math.max(0, ...list.map(q => q.order || 0)) + 1;
+  await st.batch([['set', `awards/${rid()}`, { text:'Quem deu o melhor presente no amigo invisível?', options, order, test:false, finale:true, created_at:NOW }],
+    ['set', 'settings/main', { awards_finale:true }, true]]);
+  S.settings.awards_finale = true;
 }
 const awardApi = {
   async vote(q, idx){
@@ -1006,7 +1023,7 @@ function awardsView(){
   if (!st_.awards_open || !q) return head(`<span class="pill red">${ic('hourglass')} Aguardando o organizador</span>
     <p class="lead mt">Fique de olho na TV! Quando a pergunta aparecer, as opções aparecem aqui.</p>`) + back;
   const mine = AW.mine[q.id] != null ? String(AW.mine[q.id]) : null; // só os botões; tocar em outro troca o voto
-  return `<div class="tiles vote ${mine != null ? 'has' : ''}">${(q.options || []).map((o, i) =>
+  return `<div class="tiles vote ${(q.options || []).length > 6 ? 'many' : ''} ${mine != null ? 'has' : ''}">${(q.options || []).map((o, i) =>
     `<button class="tile ${String(i) === mine ? 'picked' : ''}" style="background:${AW_COLORS[i % 6]}" data-awvote="${esc(q.id)}|${i}" aria-pressed="${String(i) === mine}">
       ${shapeSVG(i)}<span>${esc(o)}</span>${String(i) === mine ? ic('circle-check') : ''}</button>`).join('')}</div>` + back;
 }
@@ -1019,7 +1036,7 @@ function tvScene(on){ // cenário fica fora do #app para a animação não reini
   el.hidden = false; document.body.classList.add('tv-on');
 }
 const tvTiles = (q, cls) => { const o = q.options || [];
-  return `<div class="tv-tiles ${o.length > 4 ? 'c3' : ''}">${o.map((name, k) => `<div class="tv-tile ${cls ? cls(k) : ''}" style="background:${AW_COLORS[k % 6]}">${shapeSVG(k)}<span>${esc(name)}</span></div>`).join('')}</div>`; };
+  return `<div class="tv-tiles ${o.length > 6 ? 'many' : o.length > 4 ? 'c3' : ''}">${o.map((name, k) => `<div class="tv-tile ${cls ? cls(k) : ''}" style="background:${AW_COLORS[k % 6]}">${shapeSVG(k)}<span>${esc(name)}</span></div>`).join('')}</div>`; };
 function tvView(){
   const list = AW.list, N_ = list.length;
   let key, bar = '', slide, prog = 0;
@@ -1035,7 +1052,7 @@ function tvView(){
     else if (i >= N_) slide = `<div class="tv-trophy">${ic('party-popper')}</div><h1 class="tv-big">Feliz 2027!</h1><p class="tv-sub">Obrigado por votarem nos Melhores do Ano.</p>`;
     else { const q = list[i], t = AW.tally[q.id] || {}, top = Math.max(0, ...(q.options || []).map((_, k) => t[k] || 0));
       const wins = (q.options || []).filter((_, k) => top > 0 && (t[k] || 0) === top);
-      slide = `<div class="tv-num">${i + 1}º prêmio</div><h1 class="tv-q">${esc(q.text)}</h1>` + (step === 0 ? tvTiles(q)
+      slide = `<div class="tv-num">${q.finale ? 'Grand finale' : `${i + 1}º prêmio`}</div><h1 class="tv-q">${esc(q.text)}</h1>` + (step === 0 ? tvTiles(q)
         : !wins.length ? `<p class="tv-sub">Ninguém votou nesta pergunta.</p>`
         : `<div class="tv-trophy">${ic('trophy')}</div><h2 class="tv-winner">${wins.map(esc).join(' e ')}</h2>
            <p class="tv-sub">${wins.length > 1 ? 'Empate! ' : ''}${top} ${top === 1 ? 'voto' : 'votos'}</p>`); }
@@ -1044,7 +1061,7 @@ function tvView(){
     bar = `${ic('trophy')} Melhores do Ano 2026<span class="grow"></span>`;
     if (q){ key = 'q' + q.id; prog = (i + 1) / N_ * 100;
       bar += `<span class="tv-count"><b>${awTotal(q)}</b> de ${S.profiles.length} já votaram</span>`;
-      slide = `<div class="tv-num">Pergunta ${i + 1} de ${N_}</div><h1 class="tv-q">${esc(q.text)}</h1>${tvTiles(q)}`; }
+      slide = `<div class="tv-num">${q.finale ? 'Grand finale' : `Pergunta ${i + 1} de ${N_}`}</div><h1 class="tv-q">${esc(q.text)}</h1>${tvTiles(q)}`; }
     else if (AW.ended){ key = 'end'; prog = 100;
       slide = `<div class="tv-trophy">${ic('circle-check')}</div><h1 class="tv-big">Votação encerrada!</h1><p class="tv-sub">Obrigado! O resultado sai no Ano Novo.</p>`; }
     else { key = 'intro';
