@@ -137,19 +137,31 @@ service cloud.firestore {
     match /awards/{q} {
       allow read: if signedIn();
       allow write: if isAdmin();
-      // contagem por opção: só sobe de 1 em 1, junto com um voto novo de quem está votando
+      // contagem por opção: sobe 1 com o voto de quem escolheu esta opção e desce 1 quando a pessoa troca para outra
       match /opts/{o} {
         allow read: if isAdmin(); // a contagem só o organizador vê
         allow create: if signedIn() && awardLive(q)
           && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1
-          && !exists(myAwardVote(q)) && getAfter(myAwardVote(q)).data.choice == o;
+          && getAfter(myAwardVote(q)).data.choice == o
+          && (!exists(myAwardVote(q)) || get(myAwardVote(q)).data.choice != o);
         allow update: if signedIn() && awardLive(q)
-          && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1
-          && !exists(myAwardVote(q)) && getAfter(myAwardVote(q)).data.choice == o;
+          && request.resource.data.keys().hasOnly(['n'])
+          && ((request.resource.data.n == resource.data.n + 1
+                && getAfter(myAwardVote(q)).data.choice == o
+                && (!exists(myAwardVote(q)) || get(myAwardVote(q)).data.choice != o))
+              || (request.resource.data.n == resource.data.n - 1
+                && exists(myAwardVote(q)) && get(myAwardVote(q)).data.choice == o
+                && getAfter(myAwardVote(q)).data.choice != o));
         allow delete: if isAdmin();
       }
     }
-    // voto de cada pessoa: um por pergunta, definitivo, e só a própria pessoa lê o seu
+    function awOpt(q, o) { return /databases/$(database)/documents/awards/$(q)/opts/$(o); }
+    function validChoice(q) {
+      return request.resource.data.choice is string
+        && request.resource.data.choice.matches('^[0-9]$')
+        && int(request.resource.data.choice) < get(/databases/$(database)/documents/awards/$(q)).data.options.size();
+    }
+    function optUp(q, o) { return getAfter(awOpt(q, o)).data.n == (exists(awOpt(q, o)) ? get(awOpt(q, o)).data.n + 1 : 1); }
     match /awardVotes/{vid} {
       allow read: if signedIn() && vid.split('_')[1] == request.auth.uid;
       allow create: if signedIn()
@@ -157,13 +169,21 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && vid == request.resource.data.q + '_' + request.auth.uid
         && awardLive(request.resource.data.q)
-        && request.resource.data.choice is string
-        && request.resource.data.choice.matches('^[0-9]$')
-        && int(request.resource.data.choice) < get(/databases/$(database)/documents/awards/$(request.resource.data.q)).data.options.size()
+        && validChoice(request.resource.data.q)
         && request.resource.data.created_at == request.time
-        && getAfter(/databases/$(database)/documents/awards/$(request.resource.data.q)/opts/$(request.resource.data.choice)).data.n
-           == (exists(/databases/$(database)/documents/awards/$(request.resource.data.q)/opts/$(request.resource.data.choice))
-               ? get(/databases/$(database)/documents/awards/$(request.resource.data.q)/opts/$(request.resource.data.choice)).data.n + 1 : 1);
+        && optUp(request.resource.data.q, request.resource.data.choice);
+      // trocar o voto: a opção nova sobe 1 e a antiga desce 1, na mesma gravação
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['q', 'uid', 'choice', 'created_at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.q == resource.data.q
+        && awardLive(resource.data.q)
+        && validChoice(resource.data.q)
+        && request.resource.data.choice != resource.data.choice
+        && request.resource.data.created_at == request.time
+        && optUp(resource.data.q, request.resource.data.choice)
+        && getAfter(awOpt(resource.data.q, resource.data.choice)).data.n == get(awOpt(resource.data.q, resource.data.choice)).data.n - 1;
       allow delete: if isAdmin();
     }
 
