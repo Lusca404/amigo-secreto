@@ -711,11 +711,14 @@ async function fillDraw(){
     const ids = shuffle(profiles.map(p => p.id));
     ids.forEach((g, i) => ops.push(...pairOps(g, ids[(i + 1) % ids.length], false)));
   } else {
+    // depois que alguém já viu quem tirou, esse par nunca muda; se todos já tiraram, ninguém novo entra
     const work = pairs.map(p => ({ giver:p.id, receiver:p.receiver, revealed:!!p.revealed }));
+    if (!work.some(p => !p.revealed)) return 0;
     const changed = new Set();
     for (const n of shuffle(missing)){
-      const pool = work.filter(p => !p.revealed), src = pool.length ? pool : work;
-      const v = src[Math.floor(Math.random() * src.length)];
+      const pool = work.filter(p => !p.revealed && !missing.includes(p.giver));
+      if (!pool.length) break;
+      const v = pool[Math.floor(Math.random() * pool.length)];
       work.push({ giver:n, receiver:v.receiver, revealed:false }); v.receiver = n;
       changed.add(v.giver); changed.add(n);
     }
@@ -745,7 +748,7 @@ const api = {
     const s = { ...SDEF, ...(await st.get('settings/main') || {}) };
     if (!s.draw_open) throw new Error('O sorteio ainda não foi liberado pelo organizador.');
     const uid = S.user.uid, a = await st.get(`assignments/${uid}`);
-    if (!a) throw new Error('Seu nome ainda não entrou no sorteio. Avise o organizador para abrir o site e te incluir.');
+    if (!a) throw new Error('Seu nome não está no sorteio. Como o sorteio já foi feito, não dá para entrar agora.');
     await st.batch([['update', `assignments/${uid}`, { revealed:true }], ['update', `profiles/${uid}`, { revealed:true }]]);
     return a.receiver;
   },
