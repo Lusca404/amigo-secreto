@@ -1042,7 +1042,7 @@ function tvView(){
   let key, bar = '', slide, prog = 0;
   const ctl = (extra = '') => `<div class="tv-ctl"><button class="btn ghost" data-a="tvPrev">${ic('chevron-left')} Voltar</button>
     <button class="btn green" data-a="tvNext">Avançar ${ic('chevron-right')}</button>
-    <button class="btn ghost" data-a="tvFull">${ic('maximize')} Tela cheia</button>${extra}
+    <button class="btn ghost" data-a="tvFull">${ic('maximize')} Tela cheia</button>${musCtl()}${extra}
     <button class="btn ghost" data-a="tvExit">${ic('x')} Sair</button><span class="hint">Setas ← → do teclado ou do controle passam os slides</span></div>`;
   if (!AW.loaded){ key = 'load'; slide = `<h1 class="tv-q">Carregando…</h1>`; }
   else if (AW.res){ // apresentação do resultado: pergunta → suspense → vencedor
@@ -1089,6 +1089,7 @@ async function tvMove(dir){
     watchStage(); render();
   } catch (e){ toast(ptError(e), true); } finally { AW.nav = false; }
 }
+addEventListener('change', ev => { if (ev.target && ev.target.id === 'tvMusicFile') musPickFile(ev.target.files && ev.target.files[0]); });
 addEventListener('keydown', ev => {
   if (!awStage() || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select')) return;
@@ -1096,7 +1097,61 @@ addEventListener('keydown', ev => {
   if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)){ ev.preventDefault(); tvMove(1); }
   else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)){ ev.preventDefault(); tvMove(-1); }
   else if (k === 'f' || k === 'F'){ tvFull(); }
+  else if (k === 'm' || k === 'M'){ musToggle(); }
 });
+// ---------- música de fundo da TV ----------
+// Padrão: "We Wish You a Merry Christmas" (canção tradicional, domínio público) tocada pelo próprio navegador.
+// Ou o organizador escolhe um arquivo de música do aparelho (fica só no navegador, não é enviado para lugar nenhum).
+const MUS = { on:false, ctx:null, gain:null, timer:null, next:0, idx:0, audio:null, url:null, name:'' };
+const MUS_TUNE = (() => { // [nota, tempos] em 3/4; null = pausa
+  const A = [['D4',1],['G4',1],['G4',.5],['A4',.5],['G4',.5],['F#4',.5],['E4',1],['E4',1],['E4',1],['A4',1],['A4',.5],['B4',.5],['A4',.5],['G4',.5],
+    ['F#4',1],['D4',1],['D4',1],['B4',1],['B4',.5],['C5',.5],['B4',.5],['A4',.5],['G4',1],['E4',1],['D4',.5],['D4',.5],['E4',1],['A4',1],['F#4',1],['G4',2]];
+  const B = [['D4',1],['G4',1],['G4',1],['G4',1],['F#4',2],['F#4',1],['G4',1],['F#4',1],['E4',1],['D4',2],['A4',1],['B4',1],['A4',.5],['A4',.5],['G4',.5],['G4',.5],
+    ['D5',1],['D4',1],['D4',.5],['D4',.5],['E4',1],['A4',1],['F#4',1],['G4',2]];
+  return [...A, ...B]; // o D do começo de cada parte completa o compasso do G longo
+})();
+const musHz = n => { const m = /^([A-G])(#?)(\d)$/.exec(n), st = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 }[m[1]] + (m[2] ? 1 : 0);
+  return 440 * Math.pow(2, (st + (+m[3] + 1) * 12 - 69) / 12); };
+function musBell(t, f, dur){
+  const c = MUS.ctx;
+  [[1, .5, 'triangle'], [2, .12, 'sine'], [3, .05, 'sine']].forEach(([mul, vol, type]) => {
+    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f * mul;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0008, t + Math.max(.35, dur * 1.6));
+    o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + Math.max(.4, dur * 1.7));
+  });
+}
+function musTick(){ // agenda as próximas notas um pouco à frente, em loop
+  const c = MUS.ctx, beat = 60 / 150;
+  while (MUS.next < c.currentTime + .6){
+    const [n, b] = MUS_TUNE[MUS.idx % MUS_TUNE.length];
+    if (n) musBell(MUS.next, musHz(n), b * beat);
+    if (n && Math.abs(MUS.pos % 3) < .01) musBell(MUS.next, musHz(n.replace(/\d/, d => d - 1)), beat * 2); // baixo suave no 1º tempo
+    MUS.next += b * beat; MUS.pos += b; MUS.idx++;
+  }
+}
+function musStart(){
+  if (MUS.audio){ MUS.audio.play().catch(() => toast('Toque no botão de música de novo para liberar o som.', true)); MUS.on = true; return; }
+  if (!MUS.ctx){ const C = window.AudioContext || window.webkitAudioContext; if (!C){ toast('Este navegador não toca a música.', true); return; }
+    MUS.ctx = new C(); MUS.gain = MUS.ctx.createGain(); MUS.gain.gain.value = .35; MUS.gain.connect(MUS.ctx.destination); }
+  MUS.ctx.resume(); MUS.gain.gain.cancelScheduledValues(MUS.ctx.currentTime); MUS.gain.gain.setValueAtTime(.35, MUS.ctx.currentTime);
+  MUS.next = MUS.ctx.currentTime + .1; MUS.idx = 0; MUS.pos = 2; clearInterval(MUS.timer); MUS.timer = setInterval(musTick, 150); musTick(); MUS.on = true;
+}
+function musStop(){
+  MUS.on = false; clearInterval(MUS.timer); MUS.timer = null;
+  if (MUS.audio) MUS.audio.pause();
+  if (MUS.ctx){ const t = MUS.ctx.currentTime; MUS.gain.gain.cancelScheduledValues(t); MUS.gain.gain.setValueAtTime(MUS.gain.gain.value, t); MUS.gain.gain.linearRampToValueAtTime(0, t + .3); }
+}
+function musToggle(){ if (MUS.on) musStop(); else musStart(); render(); }
+function musPickFile(file){
+  if (!file) return; musStop();
+  if (MUS.url) URL.revokeObjectURL(MUS.url);
+  MUS.url = URL.createObjectURL(file); MUS.audio = new Audio(MUS.url); MUS.audio.loop = true; MUS.audio.volume = .6; MUS.name = file.name.replace(/\.[^.]+$/, '');
+  musStart(); render();
+}
+function musDefault(){ musStop(); if (MUS.url) URL.revokeObjectURL(MUS.url); MUS.audio = null; MUS.url = null; MUS.name = ''; musStart(); render(); }
+const musCtl = () => `<button class="btn ${MUS.on ? 'gold' : 'ghost'}" data-a="tvMusic" title="Tecla M">${ic('music')} ${MUS.on ? 'Música ligada' : 'Ligar música'}</button>
+  <label class="btn ghost" title="Escolher um arquivo de música deste aparelho">${ic('plus')} ${MUS.name ? esc(MUS.name.slice(0, 18)) : 'Outra música'}<input type="file" accept="audio/*" id="tvMusicFile" hidden></label>
+  ${MUS.audio ? `<button class="btn ghost" data-a="tvMusicDefault" title="Voltar para a música de Natal padrão">${ic('refresh-cw')}</button>` : ''}`;
 function tvFull(){ try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch {} }
 function awardsCta(){
   const st_ = S.settings;
@@ -1525,7 +1580,9 @@ document.addEventListener('click', async ev => {
     case 'tvNext': tvMove(1); break;
     case 'tvPrev': tvMove(-1); break;
     case 'tvFull': tvFull(); break;
-    case 'tvExit': AW.res = null; S.tab = 'admin'; try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} watchStage(); render(); break;
+    case 'tvMusic': musToggle(); break;
+    case 'tvMusicDefault': musDefault(); break;
+    case 'tvExit': musStop(); AW.res = null; S.tab = 'admin'; try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} watchStage(); render(); break;
     case 'tvVote': AW.voteMe = true; watchStage(); render(); break;
     case 'awVoteMe': AW.voteMe = false; watchStage(); render(); break;
     case 'awResults': if (!confirm('O resultado vai aparecer nesta tela, um prêmio de cada vez. Os celulares continuam sem ver nada. Continuar?')) break;
