@@ -318,6 +318,41 @@ input:focus,textarea:focus,select:focus{border-color:var(--gold)}
 .stage-sub{text-align:center;font-weight:700;color:var(--muted)}
 .stage-nav{display:flex;gap:10px;justify-content:space-between;margin-top:8px}
 .stage-nav .btn{flex:1}
+.tv{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;color:#fff;overflow:hidden;
+  background:radial-gradient(1200px 700px at 50% -10%,#24407e 0%,#0e1c44 55%,#07102b 100%)}
+.tv::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(2px 2px at 10% 20%,#fff8,transparent),radial-gradient(2px 2px at 30% 70%,#fff6,transparent),radial-gradient(3px 3px at 70% 30%,#fff7,transparent),radial-gradient(2px 2px at 85% 80%,#fff6,transparent),radial-gradient(2px 2px at 55% 55%,#fff5,transparent),radial-gradient(3px 3px at 20% 90%,#fff5,transparent)}
+.tv-bar{position:relative;display:flex;align-items:center;gap:14px;padding:clamp(10px,2vh,22px) clamp(16px,3vw,40px);font:400 clamp(18px,2vw,30px) 'Lilita One',cursive;color:var(--gold)}
+.tv-bar .ic{width:1.2em;height:1.2em}
+.tv-bar .grow{flex:1}
+.tv-count{background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:.25em .8em;font-size:.85em}
+.tv-count b{color:var(--gold)}
+.tv-slide{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,40px);padding:0 clamp(16px,4vw,70px) clamp(10px,2vh,24px);text-align:center;min-height:0}
+.tv-slide.enter{animation:tvIn .55s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes tvIn{from{opacity:0;transform:translateX(70px) scale(.97)}to{opacity:1;transform:none}}
+.tv-num{font:400 clamp(18px,2.2vw,34px) 'Lilita One',cursive;color:var(--gold);letter-spacing:1px}
+.tv-q{font:400 clamp(30px,5.2vw,88px)/1.08 'Lilita One',cursive;margin:0;max-width:1500px;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.tv-big{font:400 clamp(44px,8vw,140px)/1 'Lilita One',cursive;margin:0;color:var(--gold);text-shadow:0 6px 0 rgba(0,0,0,.35)}
+.tv-sub{font:700 clamp(18px,2.2vw,34px)/1.3 system-ui,sans-serif;opacity:.9;margin:0;max-width:1200px}
+.tv-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(10px,1.6vw,24px);width:100%;max-width:1500px}
+.tv-tiles.c3{grid-template-columns:repeat(3,1fr)}
+.tv-tile{border-radius:clamp(14px,1.6vw,26px);min-height:clamp(70px,15vh,190px);padding:12px 20px;display:flex;align-items:center;gap:clamp(10px,1.4vw,22px);
+  font:400 clamp(22px,3.1vw,54px)/1.05 'Lilita One',cursive;box-shadow:0 7px 0 rgba(0,0,0,.3);text-align:left;text-shadow:0 2px 3px rgba(0,0,0,.3)}
+.tv-tile .shape{width:clamp(28px,3vw,54px);height:clamp(28px,3vw,54px);flex:none}
+.tv-tile.muted{filter:grayscale(.85) brightness(.55)}
+.tv-tile.win{outline:6px solid var(--gold);transform:scale(1.03)}
+.tv-tile .n{margin-left:auto;font-size:.75em;opacity:.95}
+.tv-trophy{width:clamp(60px,9vw,150px);height:clamp(60px,9vw,150px);color:var(--gold);animation:tvPop .8s cubic-bezier(.2,.9,.3,1.4)}
+.tv-trophy .ic{width:100%;height:100%}
+@keyframes tvPop{from{transform:scale(.2) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+.tv-winner{font:400 clamp(40px,7vw,120px)/1.05 'Lilita One',cursive;color:var(--gold);margin:0;text-shadow:0 6px 0 rgba(0,0,0,.35);animation:tvPop .9s .15s both cubic-bezier(.2,.9,.3,1.3)}
+.tv-prog{position:relative;height:8px;background:rgba(255,255,255,.12)}
+.tv-prog i{display:block;height:100%;background:var(--gold);transition:width .5s}
+.tv-ctl{position:relative;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;opacity:.35;transition:opacity .25s}
+.tv-ctl:hover,.tv-ctl:focus-within{opacity:1}
+.tv-ctl .btn{font-size:16px;padding:8px 14px}
+.tv-ctl .hint{color:#fff;opacity:.8;margin:0 10px}
+@media (max-width:700px){.tv-tiles.c3{grid-template-columns:repeat(2,1fr)}.tv-ctl .hint{display:none}}
 .btn.big{font-size:20px;padding:16px}
 .rk .dot{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none}
 .rk .dot .shape{width:15px;height:15px}
@@ -388,7 +423,7 @@ body.noscroll{overflow:hidden}
 
 <script src="config.js?v=5"></script>
 <script>
-const ICONS = {"chevron-right":"<path d=\"m9 18 6-6-6-6\" />","list":"<path d=\"M3 5h.01\" /> <path d=\"M3 12h.01\" /> <path d=\"M3 19h.01\" /> <path d=\"M8 5h13\" /> <path d=\"M8 12h13\" /> <path d=\"M8 19h13\" />","trophy":"<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\" /> <path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\" /> <path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\" /> <path d=\"M4 22h16\" /> <path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\" /> <path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\" />","vote":"<path d=\"m9 12 2 2 4-4\" /> <path d=\"M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z\" /> <path d=\"M22 19H2\" />","medal":"<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\" /> <path d=\"M11 12 5.12 2.2\" /> <path d=\"m13 12 5.88-9.8\" /> <path d=\"M8 7h8\" /> <circle cx=\"12\" cy=\"17\" r=\"5\" /> <path d=\"M12 18v-2h-.5\" />","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />","bell-off":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /> <path d=\"M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742\" /> <path d=\"m2 2 20 20\" /> <path d=\"M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05\" />","share":"<path d=\"M12 2v13\" /> <path d=\"m16 6-4-4-4 4\" /> <path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\" />","message-circle":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>","tree-pine":"<path d=\"m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7z\"/> <path d=\"M12 22v-3\"/>","gift":"<path d=\"M12 7v14\"/> <path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/> <path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/> <rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>","snowflake":"<path d=\"m10 20-1.25-2.5L6 18\"/> <path d=\"M10 4 8.75 6.5 6 6\"/> <path d=\"m14 20 1.25-2.5L18 18\"/> <path d=\"m14 4 1.25 2.5L18 6\"/> <path d=\"m17 21-3-6h-4\"/> <path d=\"m17 3-3 6 1.5 3\"/> <path d=\"M2 12h6.5L10 9\"/> <path d=\"m20 10-1.5 2 1.5 2\"/> <path d=\"M22 12h-6.5L14 15\"/> <path d=\"m4 10 1.5 2L4 14\"/> <path d=\"m7 21 3-6-1.5-3\"/> <path d=\"m7 3 3 6h4\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>","candy-cane":"<path d=\"m10.8 5 2.111 4.223\"/> <path d=\"M17.75 7 15 2.1\"/> <path d=\"m4.874 14.647 2.12 4.24\"/> <path d=\"M5.7 21a2 2 0 0 1-3.5-2l8.6-14a6 6 0 0 1 10.4 6 2 2 0 1 1-3.464-2 2 2 0 1 0-3.464-2z\"/> <path d=\"m7.906 9.712 2.005 4.411\"/>","cookie":"<path d=\"M11 17h.01\"/> <path d=\"M11.496 2c.324-.016.558.292.529.615a4 4 0 0 0 4.235 4.368.713.713 0 0 1 .758.757 4 4 0 0 0 4.366 4.237c.323-.03.63.204.614.527a10 10 0 0 1-2.915 6.566A1 1 0 1 1 4.93 4.918 10 10 0 0 1 11.496 2\"/> <path d=\"M12 12h.01\"/> <path d=\"M16 16h.01\"/> <path d=\"M16 3h.01\"/> <path d=\"M21 4h.01\"/> <path d=\"M21 8h.01\"/> <path d=\"M7 14h.01\"/> <path d=\"M9 8h.01\"/>","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/> <path d=\"M20 2v4\"/> <path d=\"M22 4h-4\"/> <circle cx=\"4\" cy=\"20\" r=\"2\"/>","cat":"<path d=\"M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7s4.72.23 6.5 2.23A9 9 0 0 1 12 5\"/> <path d=\"M8 14v.5\"/> <path d=\"M16 14v.5\"/> <path d=\"M11.25 16.25h1.5L12 17z\"/>","dog":"<path d=\"M11.25 16.25h1.5L12 17z\"/> <path d=\"M16 14v.5\"/> <path d=\"M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309\"/> <path d=\"M8 14v.5\"/> <path d=\"M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5\"/>","rabbit":"<path d=\"M13 16a3 3 0 0 1 2.24 5\"/> <path d=\"M18 12h.01\"/> <path d=\"M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3\"/> <path d=\"M20 8.54V4a2 2 0 1 0-4 0v3\"/> <path d=\"M7.612 12.524a3 3 0 1 0-1.6 4.3\"/>","bird":"<path d=\"M16 7h.01\"/> <path d=\"M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20\"/> <path d=\"m20 7 2 .5-2 .5\"/> <path d=\"M10 18v3\"/> <path d=\"M14 17.75V21\"/> <path d=\"M7 18a6 6 0 0 0 3.84-10.61\"/>","squirrel":"<path d=\"M15.236 22a3 3 0 0 0-2.2-5\"/> <path d=\"M16 20a3 3 0 0 1 3-3h1a2 2 0 0 0 2-2v-2a4 4 0 0 0-4-4V4\"/> <path d=\"M18 13h.01\"/> <path d=\"M18 6a4 4 0 0 0-4 4 7 7 0 0 0-7 7c0-5 4-5 4-10.5a4.5 4.5 0 1 0-9 0 2.5 2.5 0 0 0 5 0C7 10 3 11 3 17c0 2.8 2.2 5 5 5h10\"/>","fish":"<path d=\"M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6\"/> <path d=\"M18 12v.5\"/> <path d=\"M16 17.93a9.77 9.77 0 0 1 0-11.86\"/> <path d=\"M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33\"/> <path d=\"M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4\"/> <path d=\"m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98\"/>","heart":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>","music":"<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/> <circle cx=\"6\" cy=\"19\" r=\"3\"/>","coffee":"<path d=\"M10 2v2\"/> <path d=\"M14 2v2\"/> <path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/> <path d=\"M6 2v2\"/>","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/> <circle cx=\"12\" cy=\"13\" r=\"3\"/>","image":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/> <circle cx=\"9\" cy=\"9\" r=\"2\"/> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>","messages-square":"<path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\"/> <path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\"/>","message-circle-heart":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/> <path d=\"M7.828 13.07A3 3 0 0 1 12 8.764a3 3 0 0 1 5.004 2.224 3 3 0 0 1-.832 2.083l-3.447 3.62a1 1 0 0 1-1.45-.001z\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/> <circle cx=\"12\" cy=\"7\" r=\"4\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","send":"<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/> <path d=\"M20.7 3.3 9.34 14.66\"/>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>","eye-off":"<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49\"/> <path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/> <path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/> <path d=\"m2 2 20 20\"/>","x":"<path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>","log-out":"<path d=\"m16 17 5-5-5-5\"/> <path d=\"M21 12H9\"/> <path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>","key-round":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>","calendar-days":"<path d=\"M8 2v3\"/> <path d=\"M16 2v3\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 9h18\"/> <path d=\"M8 13h.01\"/> <path d=\"M12 13h.01\"/> <path d=\"M16 13h.01\"/> <path d=\"M8 17h.01\"/> <path d=\"M12 17h.01\"/> <path d=\"M16 17h.01\"/>","wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","link":"<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/> <path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/> <path d=\"m9 15 6-6\"/>","trash-2":"<path d=\"M10 11v6\"/> <path d=\"M14 11v6\"/> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/> <path d=\"M3 6h18\"/> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","shuffle":"<path d=\"m18 14 4 4-4 4\"/> <path d=\"m18 2 4 4-4 4\"/> <path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/> <path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/> <path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/>","plus":"<path d=\"M5 12h14\"/> <path d=\"M12 5v14\"/>","save":"<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/> <path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/> <path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/>","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/> <path d=\"M8 16H3v5\"/>","chevron-left":"<path d=\"m15 18-6-6 6-6\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"m16 9-5.5 5.5L8 12\"/>","hourglass":"<path d=\"M5 22h14\"/> <path d=\"M5 2h14\"/> <path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/> <path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>","party-popper":"<path d=\"M10 2.015a3 3 0 0 1 .836 3.216\"/> <path d=\"M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2\"/> <path d=\"M15 2h.01\"/> <path d=\"M21 16h.01\"/> <path d=\"M22 11.764a3 3 0 0 0-4.246.247\"/> <path d=\"M22 7h.01\"/> <path d=\"M3.828 15.828 8.13 20.13\"/> <path d=\"m5.46 11.462 7.001 7\"/> <path d=\"M6 3h.01\"/> <path d=\"M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 16v-4\"/> <path d=\"M12 8h.01\"/>","mail":"<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/> <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>","log-in":"<path d=\"m10 17 5-5-5-5\"/> <path d=\"M15 12H3\"/> <path d=\"M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4\"/>","user-plus":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/> <line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/> <line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>","crown":"<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/> <path d=\"M5 21h14\"/>"};
+const ICONS = {"maximize":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" /> <path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" /> <path d=\"M3 16v3a2 2 0 0 0 2 2h3\" /> <path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />","chevron-right":"<path d=\"m9 18 6-6-6-6\" />","list":"<path d=\"M3 5h.01\" /> <path d=\"M3 12h.01\" /> <path d=\"M3 19h.01\" /> <path d=\"M8 5h13\" /> <path d=\"M8 12h13\" /> <path d=\"M8 19h13\" />","trophy":"<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\" /> <path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\" /> <path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\" /> <path d=\"M4 22h16\" /> <path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\" /> <path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\" />","vote":"<path d=\"m9 12 2 2 4-4\" /> <path d=\"M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z\" /> <path d=\"M22 19H2\" />","medal":"<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\" /> <path d=\"M11 12 5.12 2.2\" /> <path d=\"m13 12 5.88-9.8\" /> <path d=\"M8 7h8\" /> <circle cx=\"12\" cy=\"17\" r=\"5\" /> <path d=\"M12 18v-2h-.5\" />","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />","bell-off":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /> <path d=\"M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742\" /> <path d=\"m2 2 20 20\" /> <path d=\"M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05\" />","share":"<path d=\"M12 2v13\" /> <path d=\"m16 6-4-4-4 4\" /> <path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\" />","message-circle":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>","tree-pine":"<path d=\"m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7z\"/> <path d=\"M12 22v-3\"/>","gift":"<path d=\"M12 7v14\"/> <path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/> <path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/> <rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/>","snowflake":"<path d=\"m10 20-1.25-2.5L6 18\"/> <path d=\"M10 4 8.75 6.5 6 6\"/> <path d=\"m14 20 1.25-2.5L18 18\"/> <path d=\"m14 4 1.25 2.5L18 6\"/> <path d=\"m17 21-3-6h-4\"/> <path d=\"m17 3-3 6 1.5 3\"/> <path d=\"M2 12h6.5L10 9\"/> <path d=\"m20 10-1.5 2 1.5 2\"/> <path d=\"M22 12h-6.5L14 15\"/> <path d=\"m4 10 1.5 2L4 14\"/> <path d=\"m7 21 3-6-1.5-3\"/> <path d=\"m7 3 3 6h4\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>","candy-cane":"<path d=\"m10.8 5 2.111 4.223\"/> <path d=\"M17.75 7 15 2.1\"/> <path d=\"m4.874 14.647 2.12 4.24\"/> <path d=\"M5.7 21a2 2 0 0 1-3.5-2l8.6-14a6 6 0 0 1 10.4 6 2 2 0 1 1-3.464-2 2 2 0 1 0-3.464-2z\"/> <path d=\"m7.906 9.712 2.005 4.411\"/>","cookie":"<path d=\"M11 17h.01\"/> <path d=\"M11.496 2c.324-.016.558.292.529.615a4 4 0 0 0 4.235 4.368.713.713 0 0 1 .758.757 4 4 0 0 0 4.366 4.237c.323-.03.63.204.614.527a10 10 0 0 1-2.915 6.566A1 1 0 1 1 4.93 4.918 10 10 0 0 1 11.496 2\"/> <path d=\"M12 12h.01\"/> <path d=\"M16 16h.01\"/> <path d=\"M16 3h.01\"/> <path d=\"M21 4h.01\"/> <path d=\"M21 8h.01\"/> <path d=\"M7 14h.01\"/> <path d=\"M9 8h.01\"/>","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/> <path d=\"M20 2v4\"/> <path d=\"M22 4h-4\"/> <circle cx=\"4\" cy=\"20\" r=\"2\"/>","cat":"<path d=\"M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7s4.72.23 6.5 2.23A9 9 0 0 1 12 5\"/> <path d=\"M8 14v.5\"/> <path d=\"M16 14v.5\"/> <path d=\"M11.25 16.25h1.5L12 17z\"/>","dog":"<path d=\"M11.25 16.25h1.5L12 17z\"/> <path d=\"M16 14v.5\"/> <path d=\"M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309\"/> <path d=\"M8 14v.5\"/> <path d=\"M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5\"/>","rabbit":"<path d=\"M13 16a3 3 0 0 1 2.24 5\"/> <path d=\"M18 12h.01\"/> <path d=\"M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3\"/> <path d=\"M20 8.54V4a2 2 0 1 0-4 0v3\"/> <path d=\"M7.612 12.524a3 3 0 1 0-1.6 4.3\"/>","bird":"<path d=\"M16 7h.01\"/> <path d=\"M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20\"/> <path d=\"m20 7 2 .5-2 .5\"/> <path d=\"M10 18v3\"/> <path d=\"M14 17.75V21\"/> <path d=\"M7 18a6 6 0 0 0 3.84-10.61\"/>","squirrel":"<path d=\"M15.236 22a3 3 0 0 0-2.2-5\"/> <path d=\"M16 20a3 3 0 0 1 3-3h1a2 2 0 0 0 2-2v-2a4 4 0 0 0-4-4V4\"/> <path d=\"M18 13h.01\"/> <path d=\"M18 6a4 4 0 0 0-4 4 7 7 0 0 0-7 7c0-5 4-5 4-10.5a4.5 4.5 0 1 0-9 0 2.5 2.5 0 0 0 5 0C7 10 3 11 3 17c0 2.8 2.2 5 5 5h10\"/>","fish":"<path d=\"M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6\"/> <path d=\"M18 12v.5\"/> <path d=\"M16 17.93a9.77 9.77 0 0 1 0-11.86\"/> <path d=\"M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33\"/> <path d=\"M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4\"/> <path d=\"m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98\"/>","heart":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>","music":"<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/> <circle cx=\"6\" cy=\"19\" r=\"3\"/>","coffee":"<path d=\"M10 2v2\"/> <path d=\"M14 2v2\"/> <path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/> <path d=\"M6 2v2\"/>","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/> <circle cx=\"12\" cy=\"13\" r=\"3\"/>","image":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/> <circle cx=\"9\" cy=\"9\" r=\"2\"/> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>","messages-square":"<path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\"/> <path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\"/>","message-circle-heart":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/> <path d=\"M7.828 13.07A3 3 0 0 1 12 8.764a3 3 0 0 1 5.004 2.224 3 3 0 0 1-.832 2.083l-3.447 3.62a1 1 0 0 1-1.45-.001z\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/> <circle cx=\"12\" cy=\"7\" r=\"4\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","send":"<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/> <path d=\"M20.7 3.3 9.34 14.66\"/>","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>","eye-off":"<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49\"/> <path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/> <path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/> <path d=\"m2 2 20 20\"/>","x":"<path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>","log-out":"<path d=\"m16 17 5-5-5-5\"/> <path d=\"M21 12H9\"/> <path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>","key-round":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>","calendar-days":"<path d=\"M8 2v3\"/> <path d=\"M16 2v3\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 9h18\"/> <path d=\"M8 13h.01\"/> <path d=\"M12 13h.01\"/> <path d=\"M16 13h.01\"/> <path d=\"M8 17h.01\"/> <path d=\"M12 17h.01\"/> <path d=\"M16 17h.01\"/>","wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","link":"<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/> <path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/> <path d=\"m9 15 6-6\"/>","trash-2":"<path d=\"M10 11v6\"/> <path d=\"M14 11v6\"/> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/> <path d=\"M3 6h18\"/> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","shuffle":"<path d=\"m18 14 4 4-4 4\"/> <path d=\"m18 2 4 4-4 4\"/> <path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/> <path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/> <path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/>","plus":"<path d=\"M5 12h14\"/> <path d=\"M12 5v14\"/>","save":"<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/> <path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/> <path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/>","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/> <path d=\"M8 16H3v5\"/>","chevron-left":"<path d=\"m15 18-6-6 6-6\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"m16 9-5.5 5.5L8 12\"/>","hourglass":"<path d=\"M5 22h14\"/> <path d=\"M5 2h14\"/> <path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/> <path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>","party-popper":"<path d=\"M10 2.015a3 3 0 0 1 .836 3.216\"/> <path d=\"M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2\"/> <path d=\"M15 2h.01\"/> <path d=\"M21 16h.01\"/> <path d=\"M22 11.764a3 3 0 0 0-4.246.247\"/> <path d=\"M22 7h.01\"/> <path d=\"M3.828 15.828 8.13 20.13\"/> <path d=\"m5.46 11.462 7.001 7\"/> <path d=\"M6 3h.01\"/> <path d=\"M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 16v-4\"/> <path d=\"M12 8h.01\"/>","mail":"<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/> <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>","log-in":"<path d=\"m10 17 5-5-5-5\"/> <path d=\"M15 12H3\"/> <path d=\"M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4\"/>","user-plus":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/> <line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/> <line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>","crown":"<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/> <path d=\"M5 21h14\"/>"};
 /* =====================================================================
    Amigo Secreto da Família
    ===================================================================== */
@@ -853,10 +888,11 @@ const AW_SET = 'v2-2026';
 const AW_LIST = [["Quem mais viajou em 2026?", ["Lucas", "Aline", "Júlia", "Vitória", "Felipe", "Desiree"]], ["Quem mais militou em 2026?", ["Aline", "Rogério", "Gisele", "Lígia", "Cristiano", "Roberta"]], ["Quem foi a pessoa mais beata em 2026?", ["Ormezinda", "Gisele", "Desiree", "Amanda", "Aline"]], ["Quem mais acompanhou a vovó no supermercado em 2026?", ["Cristiano", "Gisele", "Aline", "Lígia", "Roberta"]], ["Quem mais fez obras em 2026?", ["Ormezinda", "Aline", "Lígia", "Cristiano", "Gisele"]], ["Quem mais leu livros em 2026?", ["Aline", "Daniel", "Ormezinda", "Amanda", "Elias"]], ["Quem mais ouviu as lamentações da família em 2026?", ["Ormezinda", "Aline", "Lígia", "Gisele", "Vitória"]], ["Quem foi o piadista da família em 2026?", ["Rogério", "Lucas", "Vitória", "Júlia"]], ["Quem foi o mais pão-duro da família em 2026?", ["André", "Vitória", "Ormezinda", "Rogério"]], ["Quem mais gostou de aparecer nas fotos em 2026?", ["Rogério", "Aline", "Gisele", "Lígia"]], ["Prêmio Sherlock Holmes: quem mais descobriu a vida dos outros em 2026?", ["Vitória", "Aline", "Ormezinda", "Sofia", "Júlia", "Roberta"]], ["Quem mais tirou fotos e não postou nenhuma em 2026?", ["Sofia", "Júlia", "Amanda", "Daniel", "Elias"]], ["Quem mais curtiu festa em 2026?", ["Roberta", "Fábio", "Lígia", "Júlia", "Sofia"]], ["Quem mais encostou no sofá e dormiu em 2026?", ["Gisele", "Aline", "Felipe", "Vitória", "Ormezinda", "Dona Ruth"]], ["Quem foi o advogado da carne em 2026?", ["Fábio", "Rogério", "Cristiano", "Lígia", "André"]], ["Qual namorado ou namorada mais participou das festas em 2026?", ["Felipe", "Luís", "Fernando", "Isa"]], ["Qual foi a notícia mais bombástica de 2026?", ["Noivado da Desiree", "Terreno da Lígia e do Cris em Salinas"]]];
 const AW_COLORS = ['#e23b3b', '#2f6fe0', '#f0a400', '#1f9d55', '#8b4fd6', '#e0569b'];
 const AW_SHAPES = ['triangle', 'diamond', 'circle', 'square', 'star', 'heart'];
-const AW = { list:[], mine:{}, tally:{}, loaded:false, showTally:false, stageShow:false, live:null };
+const AW = { list:[], mine:{}, tally:{}, loaded:false, showTally:false, live:null, ended:false, res:null, voteMe:false, lastKey:'', nav:false };
+const awStage = () => S.isAdmin && S.tab === 'votacao' && !AW.voteMe;
 // no palco, a contagem de votos da pergunta atual atualiza sozinha
 function watchStage(){
-  const q = S.isAdmin && S.tab === 'votacao' ? S.settings.awards_current : '';
+  const q = awStage() ? S.settings.awards_current : '';
   if (AW.live && AW.live.q === q) return;
   if (AW.live){ try { AW.live.off(); } catch {} AW.live = null; }
   if (!q) return;
@@ -869,7 +905,7 @@ async function loadAwards(){
   const mine = await Promise.all(list.map(q => st.get(`awardVotes/${q.id}_${uid}`).catch(() => null)));
   AW.mine = Object.fromEntries(list.map((q, i) => [q.id, mine[i] && mine[i].choice]).filter(x => x[1] != null));
   AW.tally = {};
-  if (S.isAdmin || S.settings.awards_reveal){
+  if (S.isAdmin){ // só o organizador lê a contagem
     const t = await Promise.all(list.map(q => st.list(`awards/${q.id}/opts`).catch(() => [])));
     list.forEach((q, i) => AW.tally[q.id] = Object.fromEntries(t[i].map(o => [o.id, o.n || 0])));
   }
@@ -930,70 +966,108 @@ function rankHTML(q){
       <span class="n">${r.n} ${r.n === 1 ? 'voto' : 'votos'}</span></div>`; }).join('')}
     <p class="hint">${total} ${total === 1 ? 'voto' : 'votos'} no total</p></div>`;
 }
-// tela de cada participante: só as opções da pergunta atual
+// tela de cada participante: só as opções da pergunta atual (nunca o resultado)
 function awardsView(){
   const st_ = S.settings, q = awCur();
-  if (S.isAdmin && !st_.awards_reveal) return stageView();
   const head = t => `<div class="card center"><h2 style="justify-content:center">${ic('trophy')} Melhores do Ano</h2>${t}</div>`;
+  const back = S.isAdmin ? `<button class="btn ghost block" data-a="awVoteMe">${ic('crown')} Voltar para a tela da TV</button>` : '';
   if (!AW.loaded) return head(`<p class="lead">Carregando…</p>`);
-  if (st_.awards_reveal) return head(`<span class="pill green">${ic('party-popper')} Resultado revelado!</span>`) +
-    `<div class="card">${AW.list.map((x, i) => `<div class="awq"><div class="meta"><span class="pill">${i + 1}/${AW.list.length}</span></div><h3>${esc(x.text)}</h3>${rankHTML(x)}</div>`).join('')}</div>`;
   if (!st_.awards_open || !q) return head(`<span class="pill red">${ic('hourglass')} Aguardando o organizador</span>
-    <p class="lead mt">Fique de olho na tela do organizador! Quando ele começar, as opções aparecem aqui.</p>`);
+    <p class="lead mt">Fique de olho na TV! Quando a pergunta aparecer, as opções aparecem aqui.</p>`) + back;
   const n = AW.list.indexOf(q) + 1, mine = AW.mine[q.id];
   const top = `<div class="card center"><span class="pill green">${ic('vote')} Pergunta ${n} de ${AW.list.length}</span>
-    <p class="lead mt" style="margin-bottom:0">${mine != null ? 'Voto registrado! Aguarde a próxima pergunta.' : 'Olhe a pergunta na tela do organizador e toque na sua resposta.'}</p></div>`;
+    <p class="lead mt" style="margin-bottom:0">${mine != null ? 'Voto registrado! Aguarde a próxima pergunta.' : 'Olhe a pergunta na TV e toque na sua resposta.'}</p></div>`;
   return top + `<div class="tiles ${mine != null ? 'done' : ''}">${(q.options || []).map((o, i) =>
     `<button class="tile ${mine != null && String(i) === String(mine) ? 'picked' : ''}" style="background:${AW_COLORS[i % 6]}" data-awvote="${esc(q.id)}|${i}" ${mine != null ? 'disabled' : ''}>
       ${shapeSVG(i)}<span>${esc(o)}</span>${mine != null && String(i) === String(mine) ? ic('circle-check') : ''}</button>`).join('')}</div>
-    <p class="hint center" style="color:#fff">O voto é anônimo e não dá para mudar depois.</p>`;
+    <p class="hint center" style="color:#fff">O voto é anônimo e não dá para mudar depois.</p>` + back;
 }
-// tela do palco (só o organizador): a pergunta grande, as opções e quantos já votaram
-function stageView(){
-  const st_ = S.settings, q = awCur(), list = AW.list;
-  if (!AW.loaded) return `<div class="card center"><p class="lead">Carregando…</p></div>`;
-  if (!q){
-    return `<div class="stage-card"><div class="stage-top">${ic('trophy')} Melhores do Ano 2026</div>
-      <h1 class="stage-q">${list.length} perguntas prontas</h1>
-      <p class="stage-sub">Quando apertar <b>Começar</b>, a primeira pergunta aparece aqui e o celular de cada pessoa mostra só as opções.</p>
-      <button class="btn green block big" data-awgo="${esc(list[0]?.id || '')}" ${list.length ? '' : 'disabled'}>${ic('vote')} Começar — Valendo!</button>
-      <button class="btn ghost block mt" data-tab="admin">${ic('crown')} Voltar ao painel</button></div>`;
+// ---------- tela da TV (só o organizador): slides que passam com as setas ----------
+const tvTiles = (q, cls) => { const o = q.options || [];
+  return `<div class="tv-tiles ${o.length > 4 ? 'c3' : ''}">${o.map((name, k) => `<div class="tv-tile ${cls ? cls(k) : ''}" style="background:${AW_COLORS[k % 6]}">${shapeSVG(k)}<span>${esc(name)}</span></div>`).join('')}</div>`; };
+function tvView(){
+  const list = AW.list, N_ = list.length;
+  let key, bar = '', slide, prog = 0;
+  const ctl = (extra = '') => `<div class="tv-ctl"><button class="btn ghost" data-a="tvPrev">${ic('chevron-left')} Voltar</button>
+    <button class="btn green" data-a="tvNext">Avançar ${ic('chevron-right')}</button>
+    <button class="btn ghost" data-a="tvFull">${ic('maximize')} Tela cheia</button>${extra}
+    <button class="btn ghost" data-a="tvExit">${ic('x')} Sair</button><span class="hint">Setas ← → do teclado ou do controle passam os slides</span></div>`;
+  if (!AW.loaded){ key = 'load'; slide = `<h1 class="tv-q">Carregando…</h1>`; }
+  else if (AW.res){ // apresentação do resultado: pergunta → suspense → vencedor
+    const { i, step } = AW.res; key = `r${i}_${step}`; prog = (i + 1) / (N_ + 1) * 100;
+    bar = `${ic('trophy')} Resultado — Melhores do Ano 2026<span class="grow"></span>${i >= 0 && i < N_ ? `<span class="tv-count">${i + 1} de ${N_}</span>` : ''}`;
+    if (i < 0) slide = `<div class="tv-trophy">${ic('trophy')}</div><h1 class="tv-big">E os vencedores são…</h1>`;
+    else if (i >= N_) slide = `<div class="tv-trophy">${ic('party-popper')}</div><h1 class="tv-big">Feliz 2027!</h1><p class="tv-sub">Obrigado por votarem nos Melhores do Ano.</p>`;
+    else { const q = list[i], t = AW.tally[q.id] || {}, top = Math.max(0, ...(q.options || []).map((_, k) => t[k] || 0));
+      const wins = (q.options || []).filter((_, k) => top > 0 && (t[k] || 0) === top);
+      slide = `<div class="tv-num">${i + 1}º prêmio</div><h1 class="tv-q">${esc(q.text)}</h1>` + (step === 0 ? tvTiles(q)
+        : !wins.length ? `<p class="tv-sub">Ninguém votou nesta pergunta.</p>`
+        : `<div class="tv-trophy">${ic('trophy')}</div><h2 class="tv-winner">${wins.map(esc).join(' e ')}</h2>
+           <p class="tv-sub">${wins.length > 1 ? 'Empate! ' : ''}${top} ${top === 1 ? 'voto' : 'votos'}</p>`); }
+  } else {
+    const q = awCur(), i = q ? list.indexOf(q) : -1;
+    bar = `${ic('trophy')} Melhores do Ano 2026<span class="grow"></span>`;
+    if (q){ key = 'q' + q.id; prog = (i + 1) / N_ * 100;
+      bar += `<span class="tv-count"><b>${awTotal(q)}</b> de ${S.profiles.length} já votaram</span>`;
+      slide = `<div class="tv-num">Pergunta ${i + 1} de ${N_}</div><h1 class="tv-q">${esc(q.text)}</h1>${tvTiles(q)}`; }
+    else if (AW.ended){ key = 'end'; prog = 100;
+      slide = `<div class="tv-trophy">${ic('circle-check')}</div><h1 class="tv-big">Votação encerrada!</h1><p class="tv-sub">Obrigado! O resultado sai no Ano Novo.</p>`; }
+    else { key = 'intro';
+      slide = `<div class="tv-trophy">${ic('trophy')}</div><h1 class="tv-big">Melhores do Ano 2026</h1>
+        <p class="tv-sub">Abra o site no celular e toque no troféu lá em cima. A pergunta aparece aqui na TV e as opções aparecem no seu celular.</p>
+        <p class="tv-num">${N_} perguntas · aperte → para começar</p>`; }
   }
-  const i = list.indexOf(q), total = awTotal(q), voters = S.profiles.length;
-  return `<div class="stage-card"><div class="stage-top">${ic('trophy')} Pergunta ${i + 1} de ${list.length}<span class="grow"></span><span class="pill green">${total}/${voters} votaram</span></div>
-    <h1 class="stage-q">${esc(q.text)}</h1>
-    <div class="tiles stage">${(q.options || []).map((o, k) => `<div class="tile" style="background:${AW_COLORS[k % 6]}">${shapeSVG(k)}<span>${esc(o)}</span></div>`).join('')}</div>
-    ${AW.stageShow ? `<div class="mt">${rankHTML(q)}</div>` : ''}
-    <div class="stage-nav">
-      <button class="btn ghost" data-awgo="${esc(list[i - 1]?.id || '')}" ${i > 0 ? '' : 'disabled'}>${ic('chevron-left')} Anterior</button>
-      ${i < list.length - 1 ? `<button class="btn green" data-awgo="${esc(list[i + 1].id)}">Próxima ${ic('chevron-right')}</button>`
-        : `<button class="btn gold" data-awgo="">${ic('circle-check')} Encerrar votação</button>`}
-    </div>
-    <button class="btn ghost block mt small" data-a="awStageShow">${AW.stageShow ? ic('eye-off') + ' Esconder contagem' : ic('eye') + ' Espiar contagem (só você)'}</button></div>`;
+  const out = `<div class="tv"><div class="tv-bar">${bar}</div><div class="tv-slide ${AW.lastKey !== key ? 'enter' : ''}">${slide}</div>
+    <div class="tv-prog"><i style="width:${prog}%"></i></div>${ctl(AW.res ? '' : `<button class="btn ghost" data-a="tvVote">${ic('vote')} Votar pelo celular</button>`)}</div>`;
+  AW.lastKey = key; return out;
 }
+async function tvMove(dir){
+  if (AW.nav) return; AW.nav = true;
+  try {
+    const list = AW.list, N_ = list.length;
+    if (AW.res){ let { i, step } = AW.res;
+      if (dir > 0){ if (i >= 0 && i < N_ && step === 0) step = 1; else if (i < N_){ i++; step = 0; } }
+      else { if (i >= 0 && i < N_ && step === 1) step = 0; else if (i > -1){ i--; step = i >= 0 && i < N_ ? 1 : 0; } }
+      AW.res = { i, step }; render(); return; }
+    const q = awCur(); let pos = q ? list.indexOf(q) : AW.ended ? N_ : -1;
+    pos = Math.max(-1, Math.min(N_, pos + dir));
+    const next = pos >= 0 && pos < N_ ? list[pos].id : '';
+    AW.ended = pos >= N_;
+    if (next !== S.settings.awards_current){ await awardApi.setCurrent(next); S.settings.awards_current = next; S.settings.awards_open = !!next; }
+    watchStage(); render();
+  } catch (e){ toast(ptError(e), true); } finally { AW.nav = false; }
+}
+addEventListener('keydown', ev => {
+  if (!awStage() || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select')) return;
+  const k = ev.key;
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)){ ev.preventDefault(); tvMove(1); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)){ ev.preventDefault(); tvMove(-1); }
+  else if (k === 'f' || k === 'F'){ tvFull(); }
+});
+function tvFull(){ try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch {} }
 function awardsCta(){
   const st_ = S.settings;
-  if (!(st_.awards_open && st_.awards_current) && !st_.awards_reveal) return '';
+  if (!(st_.awards_open && st_.awards_current)) return '';
   return `<div class="card"><div class="awcta" data-tab="votacao"><div class="big">${ic('trophy')}</div>
-    <div style="flex:1"><b style="font:400 20px 'Lilita One',cursive">Melhores do Ano</b><div class="hint" style="margin:2px 0 0">${st_.awards_reveal ? 'O resultado saiu! Toque para ver.' : 'A votação está valendo! Toque para votar.'}</div></div>${ic('chevron-right')}</div></div>`;
+    <div style="flex:1"><b style="font:400 20px 'Lilita One',cursive">Melhores do Ano</b><div class="hint" style="margin:2px 0 0">A votação está valendo! Toque para votar.</div></div>${ic('chevron-right')}</div></div>`;
 }
 function awardsAdminCard(){
   const st_ = S.settings, q = awCur();
   return `<div class="card"><h2>${ic('trophy')} Melhores do Ano</h2>
-    <p class="lead">Votação ao vivo: você mostra a pergunta na <b>tela do palco</b> (pode espelhar na TV) e cada um vota pelo celular. Ninguém vê em quem cada pessoa votou, nem você.</p>
-    <button class="btn green block big" data-tab="votacao">${ic('vote')} Abrir tela do palco</button>
+    <p class="lead">Votação ao vivo: abra a <b>tela da TV</b>, que mostra uma pergunta por slide, e passe com as setas. Cada pessoa vota pelo celular. O resultado não aparece para ninguém: só você vê, aqui no painel.</p>
+    <button class="btn green block big" data-a="tvOpen">${ic('vote')} Abrir tela da TV</button>
     <p class="hint center">${st_.awards_open && q ? `Valendo agora: pergunta ${AW.list.indexOf(q) + 1} de ${AW.list.length}` : 'Votação parada.'}</p>
-    <div class="switch mt"><button class="tg ${st_.awards_reveal ? 'on' : ''}" data-a="awReveal" aria-label="Revelar resultado"></button>
-      <div><b>${st_.awards_reveal ? 'Resultado REVELADO' : 'Resultado escondido'}</b><div class="hint" style="margin:0">${st_.awards_reveal ? 'Todo mundo está vendo o ranking.' : 'Revele no Ano Novo, depois de conferir a apuração.'}</div></div></div>
     <div class="row mt" style="justify-content:space-between"><h3 style="font:400 20px 'Lilita One',cursive">Perguntas (${AW.list.length})</h3>
-      <button class="btn ${AW.showTally ? 'ghost' : 'gold'} small" data-a="awTally">${AW.showTally ? ic('eye-off') + ' Esconder apuração' : ic('eye') + ' Ver apuração'}</button></div>
+      <button class="btn ${AW.showTally ? 'ghost' : 'gold'} small" data-a="awTally">${AW.showTally ? ic('eye-off') + ' Esconder resultado' : ic('eye') + ' Ver resultado (só você)'}</button></div>
+    ${AW.showTally ? `<button class="btn gold block mt" data-a="awResults">${ic('party-popper')} Apresentar o resultado na TV</button>` : ''}
     ${AW.list.map((x, i) => `<div class="awq"><div class="meta"><span class="pill">${i + 1}</span><span class="pill">${awTotal(x)} ${awTotal(x) === 1 ? 'voto' : 'votos'}</span>${st_.awards_current === x.id && st_.awards_open ? `<span class="pill green">Valendo</span>` : ''}</div>
       <h3>${esc(x.text)}</h3><p class="hint" style="margin:2px 0 0">${(x.options || []).map(esc).join(' · ')}</p>
       ${AW.showTally ? rankHTML(x) : ''}
       <div class="row mt"><button class="btn ghost small" data-awedit="${esc(x.id)}">${ic('pencil')} Editar</button>
         <button class="btn ghost small" data-awclear="${esc(x.id)}">${ic('refresh-cw')} Zerar votos</button>
         <button class="btn small" data-awdel="${esc(x.id)}">${ic('trash-2')} Apagar</button></div></div>`).join('') || '<p class="hint">Nenhuma pergunta ainda.</p>'}
-    <form id="awAddForm" class="mt"><label>Nova pergunta</label><input name="text" maxlength="140" required placeholder="Ex.: Quem mais dançou em 2026?">
+    <form id="awAddForm" class="mt"><label>Nova pergunta</label><input name="text" maxlength="200" required placeholder="Ex.: Quem mais dançou em 2026?">
       <label>Indicações (separadas por vírgula, até 6)</label><input name="opts" maxlength="300" required placeholder="Ex.: Aline, Lucas, Júlia">
       <button class="btn green block mt" type="submit">${ic('plus')} Adicionar pergunta</button></form>
   </div>`;
@@ -1079,6 +1153,8 @@ function render(){
   if (!S.user){ app.innerHTML = demo + header(false) + authView(); syncListeners(); return; }
   if (!S.me){ app.innerHTML = demo + header(false) + `<div class="card center"><h2 style="justify-content:center">Ops!</h2><p class="lead">Não consegui carregar seus dados. Confira a internet e tente de novo.</p><div class="row" style="justify-content:center"><button class="btn green" data-a="retry">${ic('refresh-cw')} Tentar de novo</button><button class="btn ghost" data-a="logout">Sair</button></div></div>`; return; }
   if (S.tab === 'admin' && !S.isAdmin) S.tab = 'sorteio';
+  if (awStage()){ app.innerHTML = tvView(); syncListeners(); return; }
+  AW.lastKey = '';
   const views = { sorteio:drawView, feed:feedView, chat:chatView, familia:familyView, perfil:perfilView, admin:adminView, votacao:awardsView };
   app.innerHTML = demo + header(true) + `<div id="view">${notifBanner()}${(views[S.tab] || drawView)()}</div>` + navView();
   if (S.tab === 'chat' && S.openChat){ const el = $('#msgs'); if (el) el.scrollTop = el.scrollHeight; }
@@ -1088,7 +1164,7 @@ function header(logged){
   const title = esc(S.settings.event_title || 'Amigo Secreto da Família');
   return `<div class="top"><div class="logo">${ic('gift')}</div><h1>${title}<small>Natal em família</small></h1>
     ${logged ? `<div class="hbtns">
-      ${S.settings.awards_open || S.settings.awards_reveal || S.isAdmin ? `<button class="hbtn trophy" data-tab="votacao" title="Melhores do Ano" aria-label="Melhores do Ano">${ic('trophy')}</button>` : ''}
+      ${S.settings.awards_open || S.isAdmin ? `<button class="hbtn trophy" data-tab="votacao" title="Melhores do Ano" aria-label="Melhores do Ano">${ic('trophy')}</button>` : ''}
       ${S.isAdmin ? `<button class="hbtn crown" data-tab="admin" title="Painel do organizador" aria-label="Painel do organizador">${ic('crown')}</button>` : ''}
       <button class="hbtn me" data-tab="perfil" title="Meu perfil" aria-label="Meu perfil">${avatarHTML(S.me)}</button></div>` : ''}</div>`;
 }
@@ -1359,7 +1435,7 @@ document.addEventListener('click', async ev => {
     if (!confirm(`Confirmar voto em ${qq.options[k]}?\n\nO voto é anônimo e não dá para mudar depois.`)) return;
     await busy(() => awardApi.vote(q, k), 'Voto registrado!'); render(); return; }
   if (d.awgo !== undefined){ const q = d.awgo; if (!q && S.settings.awards_current && !confirm('Encerrar a votação agora?')) return;
-    AW.stageShow = false; await busy(() => awardApi.setCurrent(q), q ? '' : 'Votação encerrada.'); S.settings.awards_current = q; S.settings.awards_open = !!q; watchStage(); render(); return; }
+    await busy(() => awardApi.setCurrent(q), q ? '' : 'Votação encerrada.'); S.settings.awards_current = q; S.settings.awards_open = !!q; watchStage(); render(); return; }
   if (d.awedit){ const q = AW.list.find(x => x.id === d.awedit); const t = prompt('Pergunta:', q?.text || ''); if (t == null || !t.trim()) return;
     const o = prompt('Indicações (separadas por vírgula, até 6):', (q?.options || []).join(', ')); if (o == null) return;
     const options = o.split(',').map(x => x.trim()).filter(Boolean).slice(0, 6); if (options.length < 2){ toast('Coloque pelo menos 2 indicações.', true); return; }
@@ -1389,9 +1465,15 @@ document.addEventListener('click', async ev => {
     case 'retry': location.reload(); break;
     case 'pushOn': await busy(pushEnable, 'Notificações ativadas!'); await updatePush(); break;
     case 'pushOff': await busy(pushDisable, 'Notificações desativadas neste aparelho.'); await updatePush(); break;
-    case 'awStageShow': AW.stageShow = !AW.stageShow; render(); break;
-    case 'awReveal': if (!S.settings.awards_reveal && !confirm('Revelar o resultado para todo mundo agora?')) break;
-      await busy(() => st.set('settings/main', { awards_reveal:!S.settings.awards_reveal }, true), S.settings.awards_reveal ? 'Resultado escondido de novo.' : 'Resultado revelado!'); await refresh(); break;
+    case 'tvOpen': AW.res = null; AW.voteMe = false; S.tab = 'votacao'; watchStage(); render(); break;
+    case 'tvNext': tvMove(1); break;
+    case 'tvPrev': tvMove(-1); break;
+    case 'tvFull': tvFull(); break;
+    case 'tvExit': AW.res = null; S.tab = 'admin'; try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} watchStage(); render(); break;
+    case 'tvVote': AW.voteMe = true; watchStage(); render(); break;
+    case 'awVoteMe': AW.voteMe = false; watchStage(); render(); break;
+    case 'awResults': if (!confirm('O resultado vai aparecer nesta tela, um prêmio de cada vez. Os celulares continuam sem ver nada. Continuar?')) break;
+      await loadAwards(); AW.res = { i:-1, step:0 }; S.tab = 'votacao'; render(); break;
     case 'awTally': AW.showTally = !AW.showTally; render(); break;
     case 'hideNb': localStorage.setItem(`nb_${S.user.uid}`, '1'); render(); break;
     case 'forgot': { ev.preventDefault(); const email = $('#authForm')?.email?.value?.trim();

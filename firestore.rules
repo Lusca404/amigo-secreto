@@ -132,7 +132,6 @@ service cloud.firestore {
 
     // Melhores do Ano (ao vivo): perguntas com indicações próprias; só a pergunta atual recebe votos
     function awardsOpen() { return cfg().get('awards_open', false) == true; }
-    function awardsReveal() { return cfg().get('awards_reveal', false) == true; }
     function awardLive(q) { return awardsOpen() && cfg().get('awards_current', '') == q; }
     function myAwardVote(q) { return /databases/$(database)/documents/awardVotes/$(q + '_' + request.auth.uid); }
     match /awards/{q} {
@@ -140,7 +139,7 @@ service cloud.firestore {
       allow write: if isAdmin();
       // contagem por opção: só sobe de 1 em 1, junto com um voto novo de quem está votando
       match /opts/{o} {
-        allow read: if isAdmin() || (signedIn() && awardsReveal());
+        allow read: if isAdmin(); // a contagem só o organizador vê
         allow create: if signedIn() && awardLive(q)
           && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1
           && !exists(myAwardVote(q)) && getAfter(myAwardVote(q)).data.choice == o;
