@@ -706,7 +706,7 @@ async function ensureChats(){
 async function adminSync(){
   const s = await st.get('settings/main');
   if (!s){ await st.set('settings/main', SDEF); S.settings = { ...SDEF }; try { await seedAwards(); } catch {} return; }
-  if (!s.awards_seeded){ S.settings = { ...SDEF, ...s }; try { await seedAwards(); } catch {} }
+  if (s.awards_set !== AW_SET){ S.settings = { ...SDEF, ...s }; try { await seedAwards(); } catch (e){ console.error('seedAwards', e); toast('Não consegui carregar as perguntas: ' + ptError(e), true); } }
   if (s.message === OLD_MSG) await st.set('settings/main', { message:SDEF.message }, true);
   if (s.draw_open){ const n = await fillDraw(); if (n) toast(`${n} participante(s) novo(s) incluído(s) no sorteio.`); }
   await ensureChats();
